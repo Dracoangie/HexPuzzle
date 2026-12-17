@@ -75,12 +75,6 @@ namespace HexPuzzle
             return !IsFixed(index) && plots[index] != building && Conflict(index, building) == null;
         }
 
-        public bool CanDrop(int index, District source, char building)
-        {
-            return index >= 0 && index < plots.Length && districts[index] == source &&
-                building != Empty && CanPlace(index, building);
-        }
-
         public bool CanMove(int from, int to)
         {
             if (from < 0 || from >= plots.Length || to < 0 || to >= plots.Length) return false;

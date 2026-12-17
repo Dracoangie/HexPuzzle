@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -12,55 +13,93 @@ namespace HexPuzzle
     {
         private readonly GameObject root;
         private readonly RenderTexture previews;
-        private readonly RectTransform sidebar, header;
-        private readonly DistrictCard[] cards;
+        private readonly RectTransform safe, header, title, tilt, restart, tray;
         private readonly Text progress, hint;
         private readonly Image progressFill;
         private readonly RawImage ghost;
+        private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
+        private readonly Dictionary<District, string> goals = new();
+        private static readonly string[] Names = { "House", "Park", "Shop", "Office" };
 
-        public CityHud(CityLevel level, CityPuzzle puzzle, CityModels buildings, HexBoardView board, Action reset,
-            float tilt, Action<float> changeTilt)
+        public CityHud(CityLevel level, CityModels buildings, HexBoardView board, Action reset,
+            float angle, Action<float> changeTilt)
         {
-            previews = BuildingPreviews.Create(buildings);
-            root = new GameObject("City HUD", typeof(Canvas), typeof(GraphicRaycaster));
+            previews = new RenderTexture(128 * choices.Length, 128, 24, RenderTextureFormat.ARGB32)
+            {
+                name = "Building previews",
+                antiAliasing = 2
+            };
+            RestorePreviews(buildings);
+            root = new GameObject("City HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = root.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(500, 500);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             if (EventSystem.current == null)
             {
                 var events = new GameObject("Input", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 events.transform.SetParent(root.transform);
+                if (Application.isMobilePlatform && Screen.dpi > 0)
+                    events.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Clamp(Mathf.RoundToInt(Screen.dpi / 20), 6, 40);
             }
 
-            header = Box(root.transform, "Header", 0, 0, 1, 1);
-            Label(header, level.title, Paper, .025f, .43f, .31f, .51f, 26, TextAnchor.MiddleLeft);
-            hint = Label(header, "", Mint, .025f, .06f, .31f, .34f, 15, TextAnchor.MiddleLeft);
-            progress = Label(header, "", Mint, .345f, .32f, .13f, .5f, 18);
-            var track = Panel(header, Slate, .35f, .23f, .12f, .065f);
+            safe = Box(root.transform, "Safe area", 0, 0, 1, 1);
+            header = Box(safe, "Header", 0, 0, 1, 1);
+            title = Box(header, "Level", 0, 0, 1, 1);
+            Label(title, level.title, Paper, 0, .28f, .73f, .64f, 25, TextAnchor.MiddleLeft);
+            progress = Label(title, "", Mint, .74f, .28f, .26f, .64f, 17, TextAnchor.MiddleRight);
+            var track = Panel(title, Slate, 0, .12f, 1, .06f);
             progressFill = Panel(track.transform, Mint, 0, 0, 1, 1);
-            AddTiltControl(tilt, changeTilt);
-            var restart = Panel(header, Slate, .845f, .2f, .13f, .6f);
-            Clickable(restart, reset);
-            Label(restart.transform, "Restart", Paper, .04f, .15f, .92f, .7f, 17);
+            tilt = AddTiltControl(angle, changeTilt);
+            var button = Panel(header, Slate, 0, 0, 1, 1);
+            restart = button.rectTransform;
+            Clickable(button, reset);
+            Label(restart, "Restart", Paper, .06f, .1f, .88f, .8f, 17);
 
-            sidebar = Box(root.transform, "Districts", 0, 0, 1, 1);
-            cards = new DistrictCard[level.districts.Length];
-            for (int i = 0; i < cards.Length; i++)
+            foreach (var area in level.districts) goals[area] = Describe(area);
+            hint = Label(safe, "", Mint, 0, 0, 1, 1, 17);
+            tray = Panel(safe, Slate, 0, 0, 1, 1).rectTransform;
+            tray.name = "Building tray";
+            for (int i = 0; i < choices.Length; i++)
             {
-                cards[i] = new DistrictCard(sidebar, level.districts[i], previews, board);
-                cards[i].BindClues(puzzle);
+                char type = CityPuzzle.Buildings[i];
+                float width = 1f / choices.Length;
+                var slot = Panel(tray, Paper, (i + .045f) * width, .08f, .91f * width, .84f);
+                slot.name = Names[i];
+                choices[i] = slot;
+                var input = slot.gameObject.AddComponent<BuildingInput>();
+                input.Board = board;
+                input.Building = type;
+                Model(slot.transform, previews, type);
             }
 
             var preview = Box(root.transform, "Drag preview", .5f, .5f, 0, 0);
+            preview.gameObject.AddComponent<Canvas>();
             ghost = preview.gameObject.AddComponent<RawImage>();
             ghost.texture = previews;
             ghost.raycastTarget = false;
             ghost.enabled = false;
         }
 
-        private void AddTiltControl(float angle, Action<float> changeTilt)
+        private static string Describe(District area)
         {
-            var control = Box(header, "Tilt", .515f, .15f, .29f, .7f);
-            var label = Label(control, "", Paper, 0, .15f, .44f, .7f, 16);
-            var touchArea = Panel(control, Color.clear, .47f, 0, .53f, 1);
+            var types = new List<string>();
+            for (int i = 0; i < Names.Length; i++)
+            {
+                int count = 0;
+                foreach (char type in area.needs)
+                    if (type == CityPuzzle.Buildings[i]) count++;
+                if (count > 0) types.Add(count == 1 ? Names[i] : $"{count} {Names[i]}s");
+            }
+            return area.name + "   /   " + string.Join("  ·  ", types);
+        }
+
+        private RectTransform AddTiltControl(float angle, Action<float> changeTilt)
+        {
+            var control = Box(header, "Tilt", 0, 0, 1, 1);
+            var label = Label(control, "", Paper, 0, .1f, .38f, .8f, 17);
+            var touchArea = Panel(control, Color.clear, .43f, 0, .57f, 1);
             var track = Panel(touchArea.transform, Slate, 0, .45f, 1, .1f);
             var handle = Panel(track.transform, Mint, 0, 0, 1, 1).rectTransform;
             handle.sizeDelta = new Vector2(15, 16);
@@ -77,53 +116,61 @@ namespace HexPuzzle
                 label.text = $"Tilt {value:0}°";
                 changeTilt(value);
             });
+            return control;
         }
 
-        public Rect Layout(float aspect)
+        public Rect Layout(float aspect, Rect safePixels)
         {
-            bool portrait = aspect < 1;
-            float side = Mathf.Clamp(.4f / aspect, .22f, .33f);
-            float width = portrait ? 1 : 1 - side;
-            float top = portrait ? .91f : .89f;
-            float bottom = portrait ? .4f : .024f;
-            Place(header, 0, top, 1, 1 - top);
-            if (portrait) Place(sidebar, .015f, .01f, .97f, .38f);
-            else Place(sidebar, width, .025f, side - .023f, top - .025f);
+            var bounds = new Rect(safePixels.x / Screen.width, safePixels.y / Screen.height,
+                safePixels.width / Screen.width, safePixels.height / Screen.height);
+            if (bounds.width <= 0 || bounds.height <= 0) bounds = new Rect(0, 0, 1, 1);
+            Place(safe, bounds.x, bounds.y, bounds.width, bounds.height);
+            float ratio = aspect * bounds.width / bounds.height;
+            bool narrow = ratio < 1;
+            float top = narrow ? .86f : .89f;
+            Place(header, .04f, top, .92f, 1 - top);
+            Place(title, 0, narrow ? .51f : .07f, narrow ? 1 : .45f, narrow ? .48f : .86f);
+            Place(tilt, narrow ? 0 : .49f, .04f, narrow ? .62f : .31f, narrow ? .44f : .92f);
+            Place(restart, narrow ? .71f : .84f, narrow ? .04f : .1f, narrow ? .29f : .16f, narrow ? .44f : .8f);
 
-            int columns = portrait ? 2 : 1;
-            int rows = Mathf.CeilToInt((float)cards.Length / columns);
-            for (int i = 0; i < cards.Length; i++)
-                Place(cards[i].Root, (i % columns + .015f) / columns, 1 - (i / columns + .96f) / rows,
-                    .97f / columns, .92f / rows);
-
-            return new Rect(.02f, bottom, width - .04f, top - bottom);
+            float trayHeight = Mathf.Min(.17f, ratio * .24f);
+            float trayWidth = Mathf.Min(.92f, 3.8f * trayHeight / ratio);
+            Place(tray, (1 - trayWidth) / 2, .024f, trayWidth, trayHeight);
+            Place(hint.rectTransform, .03f, trayHeight + .034f, .94f, .046f);
+            float bottom = trayHeight + .09f;
+            return new Rect(bounds.x + .025f * bounds.width, bounds.y + bottom * bounds.height,
+                .95f * bounds.width, (top - bottom) * bounds.height);
         }
 
-        public void Refresh(CityPuzzle puzzle, District area, string message)
+        public void Refresh(CityPuzzle puzzle, District area, char choice, string message = null)
         {
-            foreach (var card in cards) card.Refresh(puzzle, area);
             progress.text = $"{puzzle.Filled} / {puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
-            hint.color = puzzle.Complete ? Mint : area?.color ?? Mint;
-            hint.text = puzzle.Complete ? "City complete!" : message ?? "Drag a building to its district";
+            for (int i = 0; i < choices.Length; i++)
+                choices[i].color = CityPuzzle.Buildings[i] == choice ? Mint : Paper;
+            hint.color = area?.color ?? Mint;
+            hint.text = puzzle.Complete ? "City complete!" : message ??
+                (area != null ? goals[area] : choice != CityPuzzle.Empty ? "Tap a plot" : "Tap a plot or drag a building");
         }
 
-        public void ShowPreview(RequirementDrag source, Vector2 point, bool returning)
+        public void RestorePreviews(CityModels models)
         {
-            if (source.PlotIndex >= 0)
-            {
-                hint.text = returning ? "Release to return the building" : "Move or return to the district card";
-                source.GetComponent<Image>().color = returning ? Mint : source.Area.color;
-            }
-            if (!ghost.enabled)
-            {
-                ghost.uvRect = source.GetComponentInChildren<RawImage>().uvRect;
-                float size = Mathf.Clamp(Mathf.Min(Screen.width, Screen.height) * .14f, 56, 124);
-                ghost.rectTransform.sizeDelta = Vector2.one * size;
-                ghost.enabled = true;
-            }
-            // Keep the drop point visible beneath the moving model.
-            ghost.rectTransform.position = point + Vector2.up * ghost.rectTransform.sizeDelta.y * .38f;
+            if (!previews.IsCreated()) BuildingPreviews.Render(models, previews);
+        }
+
+        public bool IsTray(GameObject hit) => hit != null && hit.transform.IsChildOf(tray);
+
+        public void BeginPreview(char type)
+        {
+            float width = 1f / choices.Length;
+            ghost.uvRect = new Rect(CityPuzzle.Buildings.IndexOf(type) * width, 0, width, 1);
+            ghost.rectTransform.sizeDelta = Vector2.one * 78;
+            ghost.enabled = true;
+        }
+
+        public void MovePreview(Vector2 point)
+        {
+            ghost.rectTransform.position = point + Vector2.up * (32 * ghost.canvas.scaleFactor);
         }
 
         public void HidePreview() => ghost.enabled = false;

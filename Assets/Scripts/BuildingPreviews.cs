@@ -4,19 +4,15 @@ namespace HexPuzzle
 {
     public static class BuildingPreviews
     {
-        // Render all four models once, sharing the resulting strip across the HUD.
-        public static RenderTexture Create(CityModels models)
+        // Share one preview strip. Refill it if the mobile graphics context is lost.
+        public static void Render(CityModels models, RenderTexture strip)
         {
             int count = CityPuzzle.Buildings.Length;
-            var strip = new RenderTexture(160 * count, 160, 24, RenderTextureFormat.ARGB32)
-            {
-                name = "Building previews",
-                antiAliasing = 4
-            };
             var studio = new GameObject("Preview studio").transform;
             studio.position = Vector3.down * 100;
             var camera = new GameObject("Preview camera").AddComponent<Camera>();
             camera.enabled = false;
+            camera.allowHDR = false;
             camera.transform.SetParent(studio, false);
             camera.orthographic = true;
             camera.orthographicSize = .92f;
@@ -40,7 +36,6 @@ namespace HexPuzzle
             camera.targetTexture = null;
             studio.gameObject.SetActive(false);
             Object.Destroy(studio.gameObject);
-            return strip;
         }
     }
 }
