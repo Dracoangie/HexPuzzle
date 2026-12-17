@@ -37,6 +37,21 @@ namespace HexPuzzle.Tests
         }
 
         [Test]
+        public void DropsRespectTheSourceDistrictAndExistingBuildings()
+        {
+            var puzzle = NewGame();
+            var business = puzzle.DistrictAt(13);
+            Assert.IsFalse(puzzle.CanDrop(-1, business, 'O'));
+            Assert.IsFalse(puzzle.CanDrop(13, puzzle.DistrictAt(9), 'O'));
+            Assert.IsFalse(puzzle.CanDrop(14, business, 'O'));
+            Assert.IsFalse(puzzle.CanDrop(13, business, 'H'));
+            Assert.IsTrue(puzzle.CanDrop(13, business, 'O'));
+            Assert.IsTrue(puzzle.TryPlace(13, 'O', out _));
+            Assert.IsFalse(puzzle.CanDrop(17, business, 'O'));
+            Assert.IsTrue(puzzle.CanDrop(18, business, 'O'));
+        }
+
+        [Test]
         public void FixedPlotsNeighborsAndTargetsAreEnforced()
         {
             var puzzle = NewGame();

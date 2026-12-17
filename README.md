@@ -1,9 +1,10 @@
 # HexPuzzle
 
 Open `Assets/Scenes/SampleScene.unity` in Unity 6000.3.7f1 and press **Play**.
-Select a plot, then choose a building miniature from the construction bar.
-Bright tiles show valid choices. Dim tiles are unavailable for the current plot.
-Select another building to replace it, or use **Erase**. Buildings on round bases are fixed.
+Drag an unchecked building from a district card to a highlighted plot in that district.
+Release outside the board to cancel. You can also tap an empty plot and then its building on the card.
+Drop a different building on a placed one to replace it, or tap the placed building to remove it.
+Buildings on round bases are fixed.
 **Restart** restores the starting layout.
 
 Each district card shows one miniature per required building. A green check marks each

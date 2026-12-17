@@ -12,16 +12,13 @@ namespace HexPuzzle
     {
         private readonly GameObject root;
         private readonly RenderTexture previews;
-        private readonly RectTransform tray, sidebar, header;
+        private readonly RectTransform sidebar, header;
         private readonly DistrictCard[] cards;
         private readonly Text progress, hint;
         private readonly Image progressFill;
-        private readonly Button[] tools = new Button[5];
-        private readonly RawImage[] models = new RawImage[4];
-        private const string Actions = CityPuzzle.Buildings + ".";
-        private static readonly string[] Names = { "House", "Park", "Shop", "Office", "Erase" };
+        private readonly RawImage ghost;
 
-        public CityHud(CityLevel level, CityModels buildings, Action<char> build, Action reset,
+        public CityHud(CityLevel level, CityPuzzle puzzle, CityModels buildings, HexBoardView board, Action reset,
             float tilt, Action<float> changeTilt)
         {
             previews = BuildingPreviews.Create(buildings);
@@ -34,7 +31,8 @@ namespace HexPuzzle
             }
 
             header = Box(root.transform, "Header", 0, 0, 1, 1);
-            Label(header, level.title, Paper, .025f, .22f, .31f, .56f, 27, TextAnchor.MiddleLeft);
+            Label(header, level.title, Paper, .025f, .43f, .31f, .51f, 26, TextAnchor.MiddleLeft);
+            hint = Label(header, "", Mint, .025f, .06f, .31f, .34f, 15, TextAnchor.MiddleLeft);
             progress = Label(header, "", Mint, .345f, .32f, .13f, .5f, 18);
             var track = Panel(header, Slate, .35f, .23f, .12f, .065f);
             progressFill = Panel(track.transform, Mint, 0, 0, 1, 1);
@@ -46,21 +44,16 @@ namespace HexPuzzle
             sidebar = Box(root.transform, "Districts", 0, 0, 1, 1);
             cards = new DistrictCard[level.districts.Length];
             for (int i = 0; i < cards.Length; i++)
-                cards[i] = new DistrictCard(sidebar, level.districts[i], previews);
-
-            tray = Box(root.transform, "Construction", 0, 0, 1, 1);
-            hint = Label(tray, "", Paper, 0, .74f, 1, .24f, 18);
-            for (int i = 0; i < tools.Length; i++)
             {
-                char type = Actions[i];
-                var slot = Panel(tray, Slate, i * .2f + .01f, .05f, .18f, .61f);
-                slot.name = Names[i];
-                tools[i] = Clickable(slot, () => build(type));
-                if (type == CityPuzzle.Empty)
-                    Label(slot.transform, "Erase", Paper, .04f, .2f, .92f, .6f, 17);
-                else
-                    models[i] = Model(slot.transform, previews, type);
+                cards[i] = new DistrictCard(sidebar, level.districts[i], previews, board);
+                cards[i].BindClues(puzzle);
             }
+
+            var preview = Box(root.transform, "Drag preview", .5f, .5f, 0, 0);
+            ghost = preview.gameObject.AddComponent<RawImage>();
+            ghost.texture = previews;
+            ghost.raycastTarget = false;
+            ghost.enabled = false;
         }
 
         private void AddTiltControl(float angle, Action<float> changeTilt)
@@ -91,12 +84,10 @@ namespace HexPuzzle
             bool portrait = aspect < 1;
             float side = Mathf.Clamp(.4f / aspect, .22f, .33f);
             float width = portrait ? 1 : 1 - side;
-            float trayWidth = Mathf.Min(width * .92f, .82f / aspect);
-            float top = portrait ? .92f : .89f;
-            float bottom = portrait ? .48f : .21f;
+            float top = portrait ? .91f : .89f;
+            float bottom = portrait ? .4f : .024f;
             Place(header, 0, top, 1, 1 - top);
-            Place(tray, (width - trayWidth) / 2, portrait ? .32f : 0, trayWidth, portrait ? .16f : .21f);
-            if (portrait) Place(sidebar, .015f, .01f, .97f, .30f);
+            if (portrait) Place(sidebar, .015f, .01f, .97f, .38f);
             else Place(sidebar, width, .025f, side - .023f, top - .025f);
 
             int columns = portrait ? 2 : 1;
@@ -108,29 +99,29 @@ namespace HexPuzzle
             return new Rect(.02f, bottom, width - .04f, top - bottom);
         }
 
-        public void Refresh(CityPuzzle puzzle, int index, string message)
+        public void Refresh(CityPuzzle puzzle, District area, string message)
         {
-            var area = index >= 0 ? puzzle.DistrictAt(index) : null;
             foreach (var card in cards) card.Refresh(puzzle, area);
             progress.text = $"{puzzle.Filled} / {puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
-            bool available = false;
-            for (int i = 0; i < tools.Length; i++)
-            {
-                bool allowed = index >= 0 && !puzzle.Complete && puzzle.CanPlace(index, Actions[i]);
-                tools[i].interactable = allowed;
-                tools[i].image.color = allowed ? (i == 4 ? new Color32(180, 77, 70, 255) : Paper) : Slate;
-                if (i == 4) continue;
-                available |= allowed;
-                models[i].color = new Color(1, 1, 1, allowed || index < 0 ? 1 : .28f);
-            }
-            hint.color = puzzle.Complete ? Mint : area?.color ?? Paper;
-            hint.text = puzzle.Complete ? "City complete!" : message ??
-                (area == null ? "Select a plot to build" :
-                puzzle.IsFixed(index) ? "Fixed building" :
-                available ? area.name : puzzle.At(index) == CityPuzzle.Empty ?
-                "No valid building here. Change another plot." : "Erase to clear this plot");
+            hint.color = puzzle.Complete ? Mint : area?.color ?? Mint;
+            hint.text = puzzle.Complete ? "City complete!" : message ?? "Drag a building to its district";
         }
+
+        public void ShowPreview(RequirementDrag source, Vector2 point)
+        {
+            if (!ghost.enabled)
+            {
+                ghost.uvRect = source.GetComponentInChildren<RawImage>().uvRect;
+                float size = Mathf.Clamp(Mathf.Min(Screen.width, Screen.height) * .14f, 56, 124);
+                ghost.rectTransform.sizeDelta = Vector2.one * size;
+                ghost.enabled = true;
+            }
+            // Keep the drop point visible beneath the moving model.
+            ghost.rectTransform.position = point + Vector2.up * ghost.rectTransform.sizeDelta.y * .38f;
+        }
+
+        public void HidePreview() => ghost.enabled = false;
 
         public void Dispose()
         {

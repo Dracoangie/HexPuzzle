@@ -19,6 +19,9 @@ namespace HexPuzzle
         private MeshRenderer[] tiles;
         private GameObject[] buildings;
         private int selected = -1;
+        private RequirementDrag dragging;
+        private int pointerId;
+        private int hovered;
         private float lastAspect;
 
         private void Start()
@@ -41,18 +44,16 @@ namespace HexPuzzle
                 tile.transform.localPosition = new Vector3(x, 0, -1.5f * cell.R);
                 tile.AddComponent<MeshFilter>().sharedMesh = mesh;
                 tile.AddComponent<MeshCollider>().sharedMesh = mesh;
-                int index = i;
-                tile.AddComponent<PlotClick>().Select = () =>
-                {
-                    if (!puzzle.Complete) Select(index);
-                };
+                var plot = tile.AddComponent<PlotClick>();
+                plot.Index = i;
+                plot.Select = () => ClickPlot(plot.Index);
                 tiles[i] = tile.AddComponent<MeshRenderer>();
                 models.Paint(tiles[i], puzzle.DistrictAt(i).color);
                 UpdateBuilding(i);
             }
 
             DrawBorders();
-            hud = new CityHud(level, models, Build, Restart, tilt, angle =>
+            hud = new CityHud(level, puzzle, models, this, Restart, tilt, angle =>
             {
                 tilt = angle;
                 FitCamera();
@@ -107,27 +108,107 @@ namespace HexPuzzle
             if (lastAspect != boardCamera.aspect) FitCamera();
         }
 
-        private void Select(int index)
+        private void ClickPlot(int index)
         {
-            selected = index;
-            for (int i = 0; i < tiles.Length; i++)
-            {
-                var area = puzzle.DistrictAt(i);
-                Color color = area.color;
-                if (i == index) color = Color.Lerp(color, Color.white, .76f);
-                else if (index >= 0 && area != puzzle.DistrictAt(index)) color *= .68f;
-                models.Paint(tiles[i], color);
-            }
-            hud.Refresh(puzzle, selected, null);
+            if (puzzle.Complete || dragging != null) return;
+            if (puzzle.IsFixed(index))
+                Select(index, "This building is fixed");
+            else if (puzzle.At(index) != CityPuzzle.Empty)
+                Build(index, CityPuzzle.Empty);
+            else
+                Select(index, "Choose a building from this district");
         }
 
-        private void Build(char type)
+        private void Select(int index, string message = null)
         {
-            if (selected < 0 || puzzle.Complete) return;
-            if (puzzle.TryPlace(selected, type, out string message))
-                UpdateBuilding(selected);
-            if (puzzle.Complete) Select(-1);
-            else hud.Refresh(puzzle, selected, message);
+            selected = index;
+            var area = index < 0 ? null : puzzle.DistrictAt(index);
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                var district = puzzle.DistrictAt(i);
+                Color color = district.color;
+                if (i == index) color = Color.Lerp(color, Color.white, .76f);
+                else if (area != null && area != district) color *= .68f;
+                models.Paint(tiles[i], color);
+            }
+            hud.Refresh(puzzle, area, message);
+        }
+
+        public void UseRequirement(RequirementDrag source)
+        {
+            if (dragging != null || puzzle.Complete) return;
+            if (selected < 0) Select(-1, "Drag to a plot or select a plot first");
+            else PlaceRequirement(source, selected);
+        }
+
+        public void BeginDrag(RequirementDrag source, PointerEventData data)
+        {
+            if (dragging != null || puzzle.Complete) return;
+            dragging = source;
+            pointerId = data.pointerId;
+            hovered = -2;
+            hud.Refresh(puzzle, source.Area, "Drop on a highlighted plot");
+            PreviewDrag(source, data);
+        }
+
+        private static int Target(PointerEventData data)
+        {
+            var hit = data.pointerCurrentRaycast.gameObject;
+            var plot = hit == null ? null : hit.GetComponentInParent<PlotClick>();
+            return plot == null ? -1 : plot.Index;
+        }
+
+        public void PreviewDrag(RequirementDrag source, PointerEventData data)
+        {
+            if (dragging != source || pointerId != data.pointerId) return;
+            hud.ShowPreview(source, data.position);
+            int target = Target(data);
+            if (target == hovered) return;
+            hovered = target;
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                bool valid = puzzle.CanDrop(i, source.Area, source.Building);
+                Color color = puzzle.DistrictAt(i).color;
+                if (!valid) color *= .45f;
+                else color = Color.Lerp(color, Color.white, .32f);
+                if (i == target) color = valid ? Color.white : new Color32(255, 66, 66, 255);
+                models.Paint(tiles[i], color);
+            }
+        }
+
+        public void EndDrag(RequirementDrag source, PointerEventData data)
+        {
+            if (dragging != source || pointerId != data.pointerId) return;
+            dragging = null;
+            hud.HidePreview();
+            PlaceRequirement(source, Target(data));
+        }
+
+        private void PlaceRequirement(RequirementDrag source, int index)
+        {
+            if (index < 0) Select(-1);
+            else if (puzzle.DistrictAt(index) != source.Area)
+                Select(-1, $"Build in {source.Area.name}");
+            else Build(index, source.Building, source);
+        }
+
+        private void Build(int index, char type, RequirementDrag source = null)
+        {
+            if (puzzle.TryPlace(index, type, out string message))
+            {
+                if (source != null) source.PlotIndex = index;
+                UpdateBuilding(index);
+                if (type != CityPuzzle.Empty) message = "Tap a placed building to remove it";
+            }
+            Select(-1, message);
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused || dragging == null) return;
+            dragging = null;
+            hud.HidePreview();
+            Select(-1);
         }
 
         private void UpdateBuilding(int index)
@@ -138,6 +219,8 @@ namespace HexPuzzle
 
         private void Restart()
         {
+            dragging = null;
+            hud.HidePreview();
             puzzle = new CityPuzzle(level);
             for (int i = 0; i < tiles.Length; i++)
                 if (!puzzle.IsFixed(i)) UpdateBuilding(i);
