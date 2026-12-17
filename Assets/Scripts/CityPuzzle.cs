@@ -81,6 +81,31 @@ namespace HexPuzzle
                 building != Empty && CanPlace(index, building);
         }
 
+        public bool CanMove(int from, int to)
+        {
+            if (from < 0 || from >= plots.Length || to < 0 || to >= plots.Length) return false;
+            if (IsFixed(from) || plots[from] == Empty || plots[to] != Empty) return false;
+
+            // Moving within a district preserves its quotas. The old plot will be empty.
+            return districts[from] == districts[to] && !HasMatchingNeighbor(to, plots[from], from);
+        }
+
+        public bool TryMove(int from, int to)
+        {
+            if (!CanMove(from, to)) return false;
+            plots[to] = plots[from];
+            plots[from] = Empty;
+            return true;
+        }
+
+        private bool HasMatchingNeighbor(int index, char building, int ignore = -1)
+        {
+            for (int i = 0; i < plots.Length; i++)
+                if (i != ignore && plots[i] == building && Cells[index].IsNeighbor(Cells[i]))
+                    return true;
+            return false;
+        }
+
         private string Conflict(int index, char building)
         {
             if (building == Empty) return null;
@@ -89,9 +114,7 @@ namespace HexPuzzle
             if (Count(district, building) >= district.needs.Count(c => c == building))
                 return "District quota already met.";
 
-            for (int i = 0; i < plots.Length; i++)
-                if (plots[i] == building && Cells[index].IsNeighbor(Cells[i]))
-                    return "Matching buildings cannot touch.";
+            if (HasMatchingNeighbor(index, building)) return "Matching buildings cannot touch.";
             return null;
         }
 

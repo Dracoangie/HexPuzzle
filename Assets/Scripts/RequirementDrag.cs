@@ -12,6 +12,11 @@ namespace HexPuzzle
         public char Building { get; set; }
         public int PlotIndex { get; set; } = -1;
 
+        public bool IsReturnTarget(GameObject hit)
+        {
+            return PlotIndex >= 0 && hit != null && hit.transform.IsChildOf(transform.parent);
+        }
+
         public void OnBeginDrag(PointerEventData data)
         {
             data.eligibleForClick = false;

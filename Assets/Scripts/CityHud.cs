@@ -108,8 +108,13 @@ namespace HexPuzzle
             hint.text = puzzle.Complete ? "City complete!" : message ?? "Drag a building to its district";
         }
 
-        public void ShowPreview(RequirementDrag source, Vector2 point)
+        public void ShowPreview(RequirementDrag source, Vector2 point, bool returning)
         {
+            if (source.PlotIndex >= 0)
+            {
+                hint.text = returning ? "Release to return the building" : "Move or return to the district card";
+                source.GetComponent<Image>().color = returning ? Mint : source.Area.color;
+            }
             if (!ghost.enabled)
             {
                 ghost.uvRect = source.GetComponentInChildren<RawImage>().uvRect;

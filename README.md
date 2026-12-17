@@ -2,9 +2,10 @@
 
 Open `Assets/Scenes/SampleScene.unity` in Unity 6000.3.7f1 and press **Play**.
 Drag an unchecked building from a district card to a highlighted plot in that district.
-Release outside the board to cancel. You can also tap an empty plot and then its building on the card.
-Drop a different building on a placed one to replace it, or tap the placed building to remove it.
-Buildings on round bases are fixed.
+Drag a placed building to an empty plot in the same district to move it, or drop it
+anywhere on its own district card to return it. Invalid drops leave the board unchanged.
+Clicking a plot only selects it. Choose a miniature from its card to build or replace
+the selected building. Buildings on round bases are fixed.
 **Restart** restores the starting layout.
 
 Each district card shows one miniature per required building. A green check marks each

@@ -114,7 +114,7 @@ namespace HexPuzzle
             if (puzzle.IsFixed(index))
                 Select(index, "This building is fixed");
             else if (puzzle.At(index) != CityPuzzle.Empty)
-                Build(index, CityPuzzle.Empty);
+                Select(index, "Drag to move or return to its card");
             else
                 Select(index, "Choose a building from this district");
         }
@@ -147,7 +147,9 @@ namespace HexPuzzle
             dragging = source;
             pointerId = data.pointerId;
             hovered = -2;
-            hud.Refresh(puzzle, source.Area, "Drop on a highlighted plot");
+            bool moving = source.PlotIndex >= 0;
+            if (moving) buildings[source.PlotIndex].SetActive(false);
+            hud.Refresh(puzzle, source.Area, moving ? "Move or return to the district card" : "Drop on a highlighted plot");
             PreviewDrag(source, data);
         }
 
@@ -161,17 +163,20 @@ namespace HexPuzzle
         public void PreviewDrag(RequirementDrag source, PointerEventData data)
         {
             if (dragging != source || pointerId != data.pointerId) return;
-            hud.ShowPreview(source, data.position);
+            hud.ShowPreview(source, data.position, source.IsReturnTarget(data.pointerCurrentRaycast.gameObject));
             int target = Target(data);
             if (target == hovered) return;
             hovered = target;
             for (int i = 0; i < tiles.Length; i++)
             {
-                bool valid = puzzle.CanDrop(i, source.Area, source.Building);
+                bool valid = source.PlotIndex >= 0
+                    ? puzzle.CanMove(source.PlotIndex, i)
+                    : puzzle.CanDrop(i, source.Area, source.Building);
                 Color color = puzzle.DistrictAt(i).color;
                 if (!valid) color *= .45f;
                 else color = Color.Lerp(color, Color.white, .32f);
-                if (i == target) color = valid ? Color.white : new Color32(255, 66, 66, 255);
+                if (i == source.PlotIndex) color = source.Area.color;
+                else if (i == target) color = valid ? Color.white : new Color32(255, 66, 66, 255);
                 models.Paint(tiles[i], color);
             }
         }
@@ -179,9 +184,39 @@ namespace HexPuzzle
         public void EndDrag(RequirementDrag source, PointerEventData data)
         {
             if (dragging != source || pointerId != data.pointerId) return;
+            StopDrag();
+            int from = source.PlotIndex;
+            int target = Target(data);
+            if (from < 0)
+            {
+                PlaceRequirement(source, target);
+                return;
+            }
+
+            if (source.IsReturnTarget(data.pointerCurrentRaycast.gameObject))
+            {
+                Build(from, CityPuzzle.Empty);
+                return;
+            }
+
+            if (puzzle.TryMove(from, target))
+            {
+                source.PlotIndex = target;
+                tiles[from].GetComponent<PlotClick>().Occupant = null;
+                tiles[target].GetComponent<PlotClick>().Occupant = source;
+                buildings[target] = buildings[from];
+                buildings[from] = null;
+                buildings[target].transform.SetParent(tiles[target].transform, false);
+            }
+            Select(-1);
+        }
+
+        private void StopDrag()
+        {
+            if (dragging == null) return;
+            if (dragging.PlotIndex >= 0) buildings[dragging.PlotIndex].SetActive(true);
             dragging = null;
             hud.HidePreview();
-            PlaceRequirement(source, Target(data));
         }
 
         private void PlaceRequirement(RequirementDrag source, int index)
@@ -197,8 +232,8 @@ namespace HexPuzzle
             if (puzzle.TryPlace(index, type, out string message))
             {
                 if (source != null) source.PlotIndex = index;
-                UpdateBuilding(index);
-                if (type != CityPuzzle.Empty) message = "Tap a placed building to remove it";
+                UpdateBuilding(index, source);
+                if (type != CityPuzzle.Empty) message = "Drag to move or return to its card";
             }
             Select(-1, message);
         }
@@ -206,21 +241,20 @@ namespace HexPuzzle
         private void OnApplicationFocus(bool focused)
         {
             if (focused || dragging == null) return;
-            dragging = null;
-            hud.HidePreview();
+            StopDrag();
             Select(-1);
         }
 
-        private void UpdateBuilding(int index)
+        private void UpdateBuilding(int index, RequirementDrag source = null)
         {
+            tiles[index].GetComponent<PlotClick>().Occupant = source;
             if (buildings[index] != null) Destroy(buildings[index]);
             buildings[index] = models.Build(tiles[index].transform, puzzle.At(index), puzzle.IsFixed(index));
         }
 
         private void Restart()
         {
-            dragging = null;
-            hud.HidePreview();
+            StopDrag();
             puzzle = new CityPuzzle(level);
             for (int i = 0; i < tiles.Length; i++)
                 if (!puzzle.IsFixed(i)) UpdateBuilding(i);

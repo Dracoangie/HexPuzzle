@@ -52,6 +52,39 @@ namespace HexPuzzle.Tests
         }
 
         [Test]
+        public void MovingToAnAdjacentPlotIgnoresTheOriginAndPreservesTheQuota()
+        {
+            var puzzle = NewGame();
+            Assert.IsTrue(puzzle.TryPlace(1, 'S', out _));
+            Assert.IsTrue(puzzle.CanMove(1, 4));
+            Assert.IsTrue(puzzle.TryMove(1, 4));
+            Assert.AreEqual('.', puzzle.At(1));
+            Assert.AreEqual('S', puzzle.At(4));
+            Assert.AreEqual(5, puzzle.Filled);
+            Assert.AreEqual(1, puzzle.Count(puzzle.DistrictAt(4), 'S'));
+        }
+
+        [Test]
+        public void InvalidMovesLeaveBothBuildingsAndCluesInPlace()
+        {
+            var puzzle = NewGame();
+            Assert.IsTrue(puzzle.TryPlace(13, 'O', out _));
+            Assert.IsTrue(puzzle.TryPlace(18, 'O', out _));
+            Assert.IsFalse(puzzle.TryMove(13, 17)); // Next to the other office.
+            Assert.IsFalse(puzzle.TryMove(13, 9));  // Different district.
+            Assert.IsFalse(puzzle.TryMove(13, 18)); // Occupied.
+            Assert.IsFalse(puzzle.TryMove(13, -1));
+            Assert.IsFalse(puzzle.TryMove(14, 17)); // Fixed shop.
+            Assert.IsFalse(puzzle.TryMove(13, 14));
+            Assert.IsFalse(puzzle.TryMove(17, 13));
+            Assert.AreEqual('O', puzzle.At(13));
+            Assert.AreEqual('S', puzzle.At(14));
+            Assert.AreEqual('.', puzzle.At(17));
+            Assert.AreEqual('O', puzzle.At(18));
+            Assert.AreEqual(6, puzzle.Filled);
+        }
+
+        [Test]
         public void FixedPlotsNeighborsAndTargetsAreEnforced()
         {
             var puzzle = NewGame();
