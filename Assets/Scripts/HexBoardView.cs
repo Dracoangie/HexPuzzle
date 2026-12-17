@@ -1,107 +1,144 @@
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 namespace HexPuzzle
 {
     [RequireComponent(typeof(Camera))]
     public class HexBoardView : MonoBehaviour
     {
-        [SerializeField, Min(0)] private int radius = 3;
+        [SerializeField] private CityLevel level = null;
         [SerializeField] private Material tileMaterial = null;
-        [SerializeField] private Color normal = new Color32(246, 245, 232, 255);
-        [SerializeField] private Color selected = new Color32(255, 182, 79, 255);
-        [SerializeField] private Color neighbor = new Color32(104, 210, 192, 255);
 
-        private readonly Dictionary<Collider, HexCell> cells = new();
-        private readonly List<(HexCell cell, MeshRenderer tile)> tiles = new();
         private Camera boardCamera;
+        private CityPuzzle puzzle;
+        private CityModels models;
+        private CityHud hud;
         private Transform board;
         private Mesh mesh;
-        private MaterialPropertyBlock properties;
+        private MeshRenderer[] tiles;
+        private GameObject[] buildings;
+        private int selected = -1;
         private float lastAspect;
 
         private void Start()
         {
             boardCamera = GetComponent<Camera>();
+            if (!TryGetComponent<PhysicsRaycaster>(out _))
+                gameObject.AddComponent<PhysicsRaycaster>();
+            puzzle = new CityPuzzle(level);
+            models = new CityModels(tileMaterial);
             board = new GameObject("Hex Board").transform;
             mesh = HexTileMesh.Create();
-            properties = new MaterialPropertyBlock();
-            properties.SetFloat("_Smoothness", 0.22f);
-
-            foreach (var cell in HexBoard.Create(radius))
+            tiles = new MeshRenderer[puzzle.Cells.Length];
+            buildings = new GameObject[tiles.Length];
+            for (int i = 0; i < tiles.Length; i++)
             {
-                var tile = new GameObject($"Cell ({cell.Q}, {cell.R})");
+                var cell = puzzle.Cells[i];
+                var tile = new GameObject($"{puzzle.DistrictAt(i).name} ({cell.Q}, {cell.R})");
                 tile.transform.SetParent(board, false);
-                float x = Mathf.Sqrt(3f) * (cell.Q + cell.R * 0.5f);
-                tile.transform.localPosition = new Vector3(x, 0, 1.5f * cell.R);
+                float x = Mathf.Sqrt(3f) * (cell.Q + cell.R * .5f);
+                tile.transform.localPosition = new Vector3(x, 0, -1.5f * cell.R);
                 tile.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var surface = tile.AddComponent<MeshRenderer>();
-                surface.sharedMaterial = tileMaterial;
-                var collider = tile.AddComponent<MeshCollider>();
-                collider.sharedMesh = mesh;
-                cells.Add(collider, cell);
-                tiles.Add((cell, surface));
+                tile.AddComponent<MeshCollider>().sharedMesh = mesh;
+                int index = i;
+                tile.AddComponent<PlotClick>().Select = () =>
+                {
+                    if (!puzzle.Complete) Select(index);
+                };
+                tiles[i] = tile.AddComponent<MeshRenderer>();
+                models.Paint(tiles[i], puzzle.DistrictAt(i).color);
+                UpdateBuilding(i);
             }
 
-            Select(null);
+            DrawBorders();
             FitCamera();
+            hud = new CityHud(level.title, Build, Restart);
+            Select(-1);
+        }
+
+        private void DrawBorders()
+        {
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                for (int j = i + 1; j < tiles.Length; j++)
+                {
+                    if (puzzle.DistrictAt(i) == puzzle.DistrictAt(j) ||
+                        !puzzle.Cells[i].IsNeighbor(puzzle.Cells[j])) continue;
+
+                    var tile = tiles[i].transform;
+                    var direction = tiles[j].transform.position - tile.position;
+                    var border = models.Part(tile, new Color32(30, 45, 70, 255),
+                        direction / 2 + Vector3.up * .19f, new Vector3(1.06f, .09f, .16f));
+                    border.localRotation = Quaternion.LookRotation(direction);
+                    border.GetComponent<Collider>().enabled = false;
+                }
+            }
         }
 
         private void FitCamera()
         {
             lastAspect = boardCamera.aspect;
-            transform.position = -transform.forward * (10f + 2f * radius);
-
-            // Measure the board along the camera axes, leaving room for the tile edges.
+            transform.position = -transform.forward * (10f + level.map.Length);
             float halfWidth = 0;
             float halfHeight = 0;
-            foreach (var (_, tile) in tiles)
+            foreach (var tile in tiles)
             {
                 Vector3 center = transform.InverseTransformPoint(tile.transform.position);
                 halfWidth = Mathf.Max(halfWidth, Mathf.Abs(center.x) + 1f);
-                halfHeight = Mathf.Max(halfHeight, Mathf.Abs(center.y) + 1f);
+                halfHeight = Mathf.Max(halfHeight, Mathf.Abs(center.y) + 1.28f);
             }
-            boardCamera.orthographicSize = 1.08f * Mathf.Max(halfHeight, halfWidth / lastAspect);
+
+            // Keep the entire skyline between the header and the construction bar.
+            boardCamera.orthographicSize = Mathf.Max(halfHeight / .68f, halfWidth / (.95f * lastAspect));
+            transform.position += transform.up * (.27f - .12f * boardCamera.orthographicSize);
         }
 
         private void Update()
         {
-            if (lastAspect != boardCamera.aspect)
-                FitCamera();
-
-            var pointer = Pointer.current;
-            if (pointer == null || !pointer.press.wasPressedThisFrame)
-                return;
-
-            Ray ray = boardCamera.ScreenPointToRay(pointer.position.ReadValue());
-            if (Physics.Raycast(ray, out var hit) && cells.TryGetValue(hit.collider, out var cell))
-                Select(cell);
-            else
-                Select(null);
+            if (lastAspect != boardCamera.aspect) FitCamera();
         }
 
-        private void Select(HexCell? selection)
+        private void Select(int index)
         {
-            foreach (var (cell, tile) in tiles)
+            selected = index;
+            for (int i = 0; i < tiles.Length; i++)
             {
-                Color color = normal;
-                if (selection is HexCell current)
-                {
-                    if (cell.Q == current.Q && cell.R == current.R)
-                        color = selected;
-                    else if (cell.IsNeighbor(current))
-                        color = neighbor;
-                }
-                properties.SetColor("_BaseColor", color);
-                tile.SetPropertyBlock(properties);
+                var area = puzzle.DistrictAt(i);
+                Color color = area.color;
+                if (i == index) color = Color.Lerp(color, Color.white, .76f);
+                else if (index >= 0 && area != puzzle.DistrictAt(index)) color *= .68f;
+                models.Paint(tiles[i], color);
             }
+            hud.Refresh(puzzle, selected, null);
+        }
+
+        private void Build(char type)
+        {
+            if (selected < 0 || puzzle.Complete) return;
+            if (puzzle.TryPlace(selected, type, out string message))
+                UpdateBuilding(selected);
+            if (puzzle.Complete) Select(-1);
+            else hud.Refresh(puzzle, selected, message);
+        }
+
+        private void UpdateBuilding(int index)
+        {
+            if (buildings[index] != null) Destroy(buildings[index]);
+            buildings[index] = models.Build(tiles[index].transform, puzzle.At(index), puzzle.IsFixed(index));
+        }
+
+        private void Restart()
+        {
+            puzzle = new CityPuzzle(level);
+            for (int i = 0; i < tiles.Length; i++)
+                if (!puzzle.IsFixed(i)) UpdateBuilding(i);
+            Select(-1);
         }
 
         private void OnDestroy()
         {
-            if (board != null)
-                Destroy(board.gameObject);
+            if (hud != null) Destroy(hud.Root);
+            if (board != null) Destroy(board.gameObject);
             Destroy(mesh);
         }
     }

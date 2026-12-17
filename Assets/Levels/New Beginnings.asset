@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: d8123679199248c5b8a2df05b84f39cd, type: 3}
+  m_Name: New Beginnings
+  m_EditorClassIdentifier:
+  title: New Beginnings
+  map:
+  - '112'
+  - '1122'
+  - '33444'
+  - '3554'
+  - '355'
+  clues:
+  - 'P.O'
+  - '....'
+  - '.....'
+  - 'H.S.'
+  - '...'
+  districts:
+  - name: Sunny Homes
+    color: {r: 1, g: 0.79, b: 0.29, a: 1}
+    needs: HHPS
+  - name: Riverside
+    color: {r: 0.25, g: 0.72, b: 0.98, a: 1}
+    needs: HPO
+  - name: Green Valley
+    color: {r: 0.35, g: 0.83, b: 0.51, a: 1}
+    needs: HPPO
+  - name: Downtown
+    color: {r: 0.72, g: 0.55, b: 0.98, a: 1}
+    needs: HPSO
+  - name: Business District
+    color: {r: 1, g: 0.47, b: 0.44, a: 1}
+    needs: HSOO
