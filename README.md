@@ -12,5 +12,10 @@ The radius counts rings around the center. A radius of 0 gives one cell, 2 gives
 (`Q`, `R`) and a derived third coordinate (`S = -Q - R`). Cells on a straight line
 share one of these three coordinates. Cells that share an edge are neighbors.
 
-`HexBoardView.cs` draws the board, fits the camera to the screen and handles selection.
+`HexTileMesh.cs` creates a beveled 3D hexagon shared by all tiles.
+`HexBoardView.cs` places tiles on the XZ plane and uses a camera ray to select the visible tile.
+The orthographic camera looks down at 42 degrees with a 15-degree horizontal rotation.
+Adjust **Main Camera → Transform → Rotation** before Play to try a different angle.
+The board fits the screen automatically.
+
 Number entry, regions and puzzle rules are still open for design.
