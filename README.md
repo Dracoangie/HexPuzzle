@@ -1,13 +1,17 @@
 # HexPuzzle
 
 Open `Assets/Scenes/SampleScene.unity` in Unity 6000.3.7f1 and press **Play**.
-Select a plot, then choose **House**, **Park**, **Shop** or **Office**.
+Select a plot, then choose a building miniature from the construction bar.
+Bright tiles show valid choices. Dim tiles are unavailable for the current plot.
 Select another building to replace it, or use **Erase**. Buildings on round bases are fixed.
 **Restart** restores the starting layout.
 
-Each district has its own color and targets. The buttons show the current count and target
-for that district. Matching buildings cannot share an edge, even across a border.
+Each district card shows one miniature per required building. A green check marks each
+finished requirement. Matching buildings cannot share an edge, even across a border.
 The game checks local rules as you build. You can revise a legal move if it leads to a dead end.
+
+Use **Tilt** to change the view between 30 and 80 degrees while playing.
+Set the starting angle in **Main Camera > Hex Board View > Tilt**. The default is 55 degrees.
 
 ## Add a level
 

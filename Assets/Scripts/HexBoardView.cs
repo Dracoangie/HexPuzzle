@@ -8,6 +8,7 @@ namespace HexPuzzle
     {
         [SerializeField] private CityLevel level = null;
         [SerializeField] private Material tileMaterial = null;
+        [SerializeField, Range(30, 80)] private float tilt = 55;
 
         private Camera boardCamera;
         private CityPuzzle puzzle;
@@ -51,8 +52,12 @@ namespace HexPuzzle
             }
 
             DrawBorders();
+            hud = new CityHud(level, models, Build, Restart, tilt, angle =>
+            {
+                tilt = angle;
+                FitCamera();
+            });
             FitCamera();
-            hud = new CityHud(level.title, Build, Restart);
             Select(-1);
         }
 
@@ -78,6 +83,8 @@ namespace HexPuzzle
         private void FitCamera()
         {
             lastAspect = boardCamera.aspect;
+            Rect viewport = hud.Layout(lastAspect);
+            transform.rotation = Quaternion.Euler(tilt, 0, 0);
             transform.position = -transform.forward * (10f + level.map.Length);
             float halfWidth = 0;
             float halfHeight = 0;
@@ -85,12 +92,14 @@ namespace HexPuzzle
             {
                 Vector3 center = transform.InverseTransformPoint(tile.transform.position);
                 halfWidth = Mathf.Max(halfWidth, Mathf.Abs(center.x) + 1f);
-                halfHeight = Mathf.Max(halfHeight, Mathf.Abs(center.y) + 1.28f);
+                halfHeight = Mathf.Max(halfHeight, Mathf.Abs(center.y) + 1.32f);
             }
 
-            // Keep the entire skyline between the header and the construction bar.
-            boardCamera.orthographicSize = Mathf.Max(halfHeight / .68f, halfWidth / (.95f * lastAspect));
-            transform.position += transform.up * (.27f - .12f * boardCamera.orthographicSize);
+            // Shift the board into the free space without stretching the hexagons.
+            float size = Mathf.Max(halfHeight / viewport.height, halfWidth / (viewport.width * lastAspect));
+            boardCamera.orthographicSize = size;
+            transform.position += transform.right * ((1 - 2 * viewport.center.x) * size * lastAspect);
+            transform.position += transform.up * (.5f * transform.forward.z + (1 - 2 * viewport.center.y) * size);
         }
 
         private void Update()
@@ -137,7 +146,7 @@ namespace HexPuzzle
 
         private void OnDestroy()
         {
-            if (hud != null) Destroy(hud.Root);
+            hud?.Dispose();
             if (board != null) Destroy(board.gameObject);
             Destroy(mesh);
         }

@@ -70,6 +70,11 @@ namespace HexPuzzle
             return count;
         }
 
+        public bool CanPlace(int index, char building)
+        {
+            return !IsFixed(index) && plots[index] != building && Conflict(index, building) == null;
+        }
+
         private string Conflict(int index, char building)
         {
             if (building == Empty) return null;

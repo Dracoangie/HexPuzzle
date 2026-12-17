@@ -22,6 +22,21 @@ namespace HexPuzzle.Tests
         }
 
         [Test]
+        public void ConstructionOptionsFollowLocalRulesWithoutChangingTheBoard()
+        {
+            var puzzle = NewGame();
+            Assert.IsFalse(puzzle.CanPlace(0, '.'));
+            Assert.IsFalse(puzzle.CanPlace(13, 'H'));
+            Assert.IsFalse(puzzle.CanPlace(13, 'P'));
+            Assert.IsFalse(puzzle.CanPlace(13, 'S'));
+            Assert.IsTrue(puzzle.CanPlace(13, 'O'));
+            Assert.AreEqual(4, puzzle.Filled);
+            Assert.IsTrue(puzzle.TryPlace(13, 'O', out _));
+            Assert.IsFalse(puzzle.CanPlace(13, 'O'));
+            Assert.IsTrue(puzzle.CanPlace(13, '.'));
+        }
+
+        [Test]
         public void FixedPlotsNeighborsAndTargetsAreEnforced()
         {
             var puzzle = NewGame();
