@@ -15,6 +15,10 @@ namespace HexPuzzle
         private readonly RenderTexture previews;
         private readonly RectTransform safe, header, title, tilt, restart, tray;
         private readonly Text progress, hint;
+        private readonly Text[] hearts = new Text[CityGame.StartingLives];
+        private static readonly Color Coral = new Color32(255, 116, 117, 255);
+        private readonly RectTransform defeat, dialog;
+        private readonly Text reason;
         private readonly Image progressFill;
         private readonly RawImage ghost;
         private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
@@ -47,8 +51,10 @@ namespace HexPuzzle
             safe = Box(root.transform, "Safe area", 0, 0, 1, 1);
             header = Box(safe, "Header", 0, 0, 1, 1);
             title = Box(header, "Level", 0, 0, 1, 1);
-            Label(title, level.title, Paper, 0, .28f, .73f, .64f, 25, TextAnchor.MiddleLeft);
-            progress = Label(title, "", Mint, .74f, .28f, .26f, .64f, 17, TextAnchor.MiddleRight);
+            Label(title, level.title, Paper, 0, .28f, .55f, .64f, 25, TextAnchor.MiddleLeft);
+            for (int i = 0; i < hearts.Length; i++)
+                hearts[i] = Label(title, "♥", Coral, .57f + .08f * i, .28f, .08f, .64f, 27);
+            progress = Label(title, "", Mint, .82f, .28f, .18f, .64f, 17, TextAnchor.MiddleRight);
             var track = Panel(title, Slate, 0, .12f, 1, .06f);
             progressFill = Panel(track.transform, Mint, 0, 0, 1, 1);
             tilt = AddTiltControl(angle, changeTilt);
@@ -80,6 +86,17 @@ namespace HexPuzzle
             ghost.texture = previews;
             ghost.raycastTarget = false;
             ghost.enabled = false;
+
+            defeat = Panel(root.transform, new Color(0, .03f, .08f, .8f), 0, 0, 1, 1).rectTransform;
+            defeat.name = "Game over";
+            dialog = Panel(defeat, Slate, 0, 0, 1, 1).rectTransform;
+            Label(dialog, "Game over", Paper, .05f, .68f, .9f, .23f, 32);
+            Label(dialog, "No lives left", Coral, .05f, .53f, .9f, .15f, 19);
+            reason = Label(dialog, "", Paper, .04f, .34f, .92f, .18f, 16);
+            var retry = Panel(dialog, Mint, .18f, .08f, .64f, .23f);
+            Clickable(retry, reset);
+            Label(retry.transform, "Try again", Ink, .06f, .1f, .88f, .8f, 20);
+            defeat.gameObject.SetActive(false);
         }
 
         private static string Describe(District area)
@@ -126,6 +143,10 @@ namespace HexPuzzle
             if (bounds.width <= 0 || bounds.height <= 0) bounds = new Rect(0, 0, 1, 1);
             Place(safe, bounds.x, bounds.y, bounds.width, bounds.height);
             float ratio = aspect * bounds.width / bounds.height;
+            float dialogWidth = Mathf.Min(.86f, .82f / ratio) * bounds.width;
+            float dialogHeight = Mathf.Min(.48f, .51f * ratio) * bounds.height;
+            Place(dialog, bounds.center.x - dialogWidth / 2, bounds.center.y - dialogHeight / 2,
+                dialogWidth, dialogHeight);
             bool narrow = ratio < 1;
             float top = narrow ? .86f : .89f;
             Place(header, .04f, top, .92f, 1 - top);
@@ -142,13 +163,18 @@ namespace HexPuzzle
                 .95f * bounds.width, (top - bottom) * bounds.height);
         }
 
-        public void Refresh(CityPuzzle puzzle, District area, char choice, string message = null)
+        public void Refresh(CityGame game, District area, char choice, string message = null, bool mistake = false)
         {
+            var puzzle = game.Puzzle;
+            for (int i = 0; i < hearts.Length; i++)
+                hearts[i].color = i < game.Lives ? Coral : Slate;
+            defeat.gameObject.SetActive(game.Lost);
+            if (game.Lost) reason.text = message;
             progress.text = $"{puzzle.Filled} / {puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
             for (int i = 0; i < choices.Length; i++)
                 choices[i].color = CityPuzzle.Buildings[i] == choice ? Mint : Paper;
-            hint.color = area?.color ?? Mint;
+            hint.color = mistake ? Coral : area?.color ?? Mint;
             hint.text = puzzle.Complete ? "City complete!" : message ??
                 (area != null ? goals[area] : choice != CityPuzzle.Empty ? "Tap a plot" : "Tap a plot or drag a building");
         }

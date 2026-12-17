@@ -6,10 +6,46 @@ namespace HexPuzzle.Tests
 {
     public class CityPuzzleTests
     {
-        private static CityPuzzle NewGame()
+        private static CityGame NewSession()
         {
             var level = AssetDatabase.LoadAssetAtPath<CityLevel>("Assets/Levels/New Beginnings.asset");
-            return new CityPuzzle(level);
+            return new CityGame(level);
+        }
+
+        private static CityPuzzle NewGame() => NewSession().Puzzle;
+
+        [Test]
+        public void ThirdMistakeStopsPlayUntilRestart()
+        {
+            var game = NewSession();
+            Assert.AreEqual(3, game.Lives);
+            Assert.IsFalse(game.TryPlace(1, 'O', out _));
+            Assert.AreEqual(2, game.Lives);
+            Assert.IsTrue(game.TryPlace(13, 'O', out _));
+            Assert.IsFalse(game.TryMove(13, 9));
+            Assert.AreEqual(1, game.Lives);
+            Assert.IsFalse(game.Finished);
+            Assert.IsFalse(game.TryPlace(17, 'O', out _));
+            Assert.IsTrue(game.Lost);
+            Assert.IsTrue(game.Finished);
+            Assert.IsFalse(game.TryMove(13, 17));
+            Assert.IsFalse(game.TryPlace(13, '.', out _));
+            Assert.AreEqual(0, game.Lives);
+            Assert.AreEqual('O', game.Puzzle.At(13));
+            Assert.AreEqual(3, NewSession().Lives);
+        }
+
+        [Test]
+        public void CancellingMovingAndReturningDoNotCostLives()
+        {
+            var game = NewSession();
+            Assert.IsTrue(game.TryPlace(13, 'O', out _));
+            Assert.IsFalse(game.TryPlace(13, 'O', out _));
+            Assert.IsFalse(game.TryMove(13, 13));
+            Assert.IsFalse(game.TryMove(13, -1));
+            Assert.IsTrue(game.TryMove(13, 17));
+            Assert.IsTrue(game.TryPlace(17, '.', out _));
+            Assert.AreEqual(3, game.Lives);
         }
 
         [Test]

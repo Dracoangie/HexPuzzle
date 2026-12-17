@@ -8,7 +8,10 @@ when you release the building or finish tapping. Invalid moves leave the board u
 Tap a plot to read its district's requirements. Drag an existing building to an empty
 plot in the same district to move it or back to the bottom tray to remove it.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
-**Restart** restores the starting layout.
+Each game starts with three lives. An invalid placement or move costs one life.
+Selecting, cancelling a drag, dropping on the original plot, or returning a building
+to the tray costs nothing. The third mistake ends the game. **Try again** and
+**Restart** restore the starting layout and all three lives.
 
 Matching buildings cannot share an edge, even across a border.
 The game checks local rules as you build. You can revise a legal move if it leads to a dead end.

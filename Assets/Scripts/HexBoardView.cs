@@ -12,7 +12,8 @@ namespace HexPuzzle
         [SerializeField, Range(30, 80)] private float tilt = 55;
 
         private Camera boardCamera;
-        private CityPuzzle puzzle;
+        private CityGame game;
+        private CityPuzzle Puzzle => game.Puzzle;
         private CityModels models;
         private CityHud hud;
         private Transform board;
@@ -32,16 +33,16 @@ namespace HexPuzzle
             boardCamera = GetComponent<Camera>();
             if (!TryGetComponent<PhysicsRaycaster>(out _))
                 gameObject.AddComponent<PhysicsRaycaster>();
-            puzzle = new CityPuzzle(level);
+            game = new CityGame(level);
             models = new CityModels(tileMaterial);
             board = new GameObject("Hex Board").transform;
             mesh = HexTileMesh.Create();
-            tiles = new MeshRenderer[puzzle.Cells.Length];
+            tiles = new MeshRenderer[Puzzle.Cells.Length];
             buildings = new GameObject[tiles.Length];
             for (int i = 0; i < tiles.Length; i++)
             {
-                var cell = puzzle.Cells[i];
-                var tile = new GameObject($"{puzzle.DistrictAt(i).name} ({cell.Q}, {cell.R})");
+                var cell = Puzzle.Cells[i];
+                var tile = new GameObject($"{Puzzle.DistrictAt(i).name} ({cell.Q}, {cell.R})");
                 tile.transform.SetParent(board, false);
                 float x = Mathf.Sqrt(3f) * (cell.Q + cell.R * .5f);
                 tile.transform.localPosition = new Vector3(x, 0, -1.5f * cell.R);
@@ -51,7 +52,7 @@ namespace HexPuzzle
                 plot.PlotIndex = i;
                 plot.Board = this;
                 tiles[i] = tile.AddComponent<MeshRenderer>();
-                models.Paint(tiles[i], puzzle.DistrictAt(i).color);
+                models.Paint(tiles[i], Puzzle.DistrictAt(i).color);
                 UpdateBuilding(i);
             }
 
@@ -72,8 +73,8 @@ namespace HexPuzzle
             {
                 for (int j = i + 1; j < tiles.Length; j++)
                 {
-                    if (puzzle.DistrictAt(i) == puzzle.DistrictAt(j) ||
-                        !puzzle.Cells[i].IsNeighbor(puzzle.Cells[j])) continue;
+                    if (Puzzle.DistrictAt(i) == Puzzle.DistrictAt(j) ||
+                        !Puzzle.Cells[i].IsNeighbor(Puzzle.Cells[j])) continue;
 
                     Vector3 a = tiles[i].transform.localPosition;
                     Vector3 b = tiles[j].transform.localPosition;
@@ -120,7 +121,7 @@ namespace HexPuzzle
 
         public void Tap(BuildingInput source)
         {
-            if (dragging != null || puzzle.Complete) return;
+            if (dragging != null || game.Finished) return;
             int index = source.PlotIndex;
             if (index < 0)
             {
@@ -128,7 +129,7 @@ namespace HexPuzzle
                 else
                 {
                     selectedType = selectedType == source.Building ? CityPuzzle.Empty : source.Building;
-                    hud.Refresh(puzzle, null, selectedType);
+                    hud.Refresh(game, null, selectedType);
                 }
             }
             else if (selectedType != CityPuzzle.Empty) Build(index, selectedType);
@@ -139,39 +140,39 @@ namespace HexPuzzle
                 selected = next;
                 if (selected >= 0)
                 {
-                    var area = puzzle.DistrictAt(index);
+                    var area = Puzzle.DistrictAt(index);
                     models.Paint(tiles[index], Color.Lerp(area.color, Color.white, .45f));
-                    hud.Refresh(puzzle, area, selectedType);
+                    hud.Refresh(game, area, selectedType);
                 }
-                else hud.Refresh(puzzle, null, selectedType);
+                else hud.Refresh(game, null, selectedType);
             }
         }
 
         private void ResetSelection()
         {
-            if (selected >= 0) models.Paint(tiles[selected], puzzle.DistrictAt(selected).color);
+            if (selected >= 0) models.Paint(tiles[selected], Puzzle.DistrictAt(selected).color);
             selected = -1;
             selectedType = CityPuzzle.Empty;
         }
 
-        private void ClearSelection(string message = null)
+        private void ClearSelection(string message = null, bool mistake = false)
         {
             ResetSelection();
-            hud.Refresh(puzzle, null, selectedType, message);
+            hud.Refresh(game, null, selectedType, message, mistake);
         }
 
         public void BeginDrag(BuildingInput source, PointerEventData data)
         {
-            if (dragging != null || puzzle.Complete) return;
+            if (dragging != null || game.Finished) return;
             int from = source.PlotIndex;
-            if (from >= 0 && (puzzle.IsFixed(from) || puzzle.At(from) == CityPuzzle.Empty)) return;
+            if (from >= 0 && (Puzzle.IsFixed(from) || Puzzle.At(from) == CityPuzzle.Empty)) return;
 
             dragging = source;
             pointerId = data.pointerId;
             bool moving = from >= 0;
             if (moving) buildings[from].SetActive(false);
             ClearSelection(moving ? "Drag back to the tray to remove" : "Release on a plot");
-            hud.BeginPreview(moving ? puzzle.At(from) : source.Building);
+            hud.BeginPreview(moving ? Puzzle.At(from) : source.Building);
             PreviewDrag(source, data);
         }
 
@@ -195,14 +196,14 @@ namespace HexPuzzle
                 ClearSelection();
             else if (from < 0)
                 Build(target, source.Building);
-            else if (puzzle.TryMove(from, target))
+            else if (game.TryMove(from, target))
             {
                 // Both models stay attached to their plots and reuse the same mesh.
                 UpdateBuilding(from);
                 UpdateBuilding(target);
                 ClearSelection();
             }
-            else ClearSelection("Move cancelled");
+            else ClearSelection("Invalid move", true);
         }
 
         private void StopDrag()
@@ -215,9 +216,9 @@ namespace HexPuzzle
 
         private void Build(int index, char type)
         {
-            if (puzzle.TryPlace(index, type, out string message))
+            if (game.TryPlace(index, type, out string message))
                 UpdateBuilding(index);
-            ClearSelection(message);
+            ClearSelection(message, message != null);
         }
 
         private void OnApplicationFocus(bool focused)
@@ -241,16 +242,16 @@ namespace HexPuzzle
 
         private void UpdateBuilding(int index)
         {
-            buildings[index] = models.Build(tiles[index].transform, puzzle.At(index),
-                puzzle.IsFixed(index), buildings[index]);
+            buildings[index] = models.Build(tiles[index].transform, Puzzle.At(index),
+                Puzzle.IsFixed(index), buildings[index]);
         }
 
         private void Restart()
         {
             StopDrag();
-            puzzle = new CityPuzzle(level);
+            game = new CityGame(level);
             for (int i = 0; i < tiles.Length; i++)
-                if (!puzzle.IsFixed(i)) UpdateBuilding(i);
+                if (!Puzzle.IsFixed(i)) UpdateBuilding(i);
             ClearSelection();
         }
 
