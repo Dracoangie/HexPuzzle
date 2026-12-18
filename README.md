@@ -1,8 +1,11 @@
 # HexPuzzle
 
-Open `Assets/Scenes/SampleScene.unity` in Unity 6000.3.7f1 and press **Play**.
+Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.7f1 and press **Play**.
+Choose **Play** to enter the town or **How to play** to review the rules.
+Open `Assets/Scenes/SampleScene.unity` directly to test the puzzle without the menu.
+
 Drag a building from the bottom tray onto a plot, or tap the two in either order.
-The tray always offers House, Park, Shop and Office. The game checks placements
+The tray offers House, Grove, Market and Castle. The game checks placements
 when you release the building or finish tapping. Invalid moves leave the board unchanged.
 
 Tap a plot to read its district's requirements. Drag an existing building to an empty
@@ -16,14 +19,16 @@ to the tray costs nothing. The third mistake ends the game. **Try again** and
 Matching buildings cannot share an edge, even across a border.
 The game checks local rules as you build. You can revise a legal move if it leads to a dead end.
 
-Use **Tilt** to change the view between 30 and 80 degrees while playing.
+Open the top-right menu to adjust **Tilt** between 30 and 80 degrees, restart or return home.
 Set the starting angle in **Main Camera > Hex Board View > Tilt**. The default is 55 degrees.
+After a win, **View town** reveals the finished town. Reopen the menu to replay or return home.
 
 ## Add a level
 
 1. Duplicate `Assets/Levels/New Beginnings.asset` or choose **Assets > Create > Hex Puzzle > City Level**.
 2. Set the title. Add districts with names, distinct colors and requirements in **Needs**.
-   Use H for House, P for Park, S for Shop and O for Office. Repeat letters for duplicates.
+   The original level codes remain compatible. Use H for House, P for Grove, S for Market
+   and O for Castle. Repeat letters for duplicates.
 3. Enter **Map** rows from top to bottom, left to right. Use 1 for the first district,
    2 for the second, through 9 and then A to Z. Keep each district connected.
    A five-row board has row lengths 3, 4, 5, 4, 3. Seven rows give 4, 5, 6, 7, 6, 5, 4.
@@ -34,7 +39,14 @@ Set the starting angle in **Main Camera > Hex Board View > Tilt**. The default i
 6. Assign the asset to **Main Camera > Hex Board View > Level** before pressing **Play**.
 
 For example, the first row of New Beginnings has map `112` and clues `P.O`.
-The park and empty plot belong to Sunny Homes, and the office belongs to Riverside.
+The grove and empty plot belong to Sunny Homes, and the castle belongs to Riverside.
+
+## Art
+
+The FBX models and shared texture in `Assets/Resources/KayKit` come from
+[KayKit Medieval Hexagon Pack 1.0 Free](https://kaylousberg.com/) by Kay Lousberg,
+released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Use Git LFS when cloning the repository to retrieve the models and texture.
 
 ## Code
 

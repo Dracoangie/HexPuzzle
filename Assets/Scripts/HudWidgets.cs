@@ -1,16 +1,89 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 
 namespace HexPuzzle
 {
     // All coordinates are fractions of the parent, measured from the bottom left.
     public static class HudWidgets
     {
-        public static readonly Color Ink = new Color32(18, 35, 54, 255);
-        public static readonly Color Paper = new Color32(250, 248, 238, 255);
-        public static readonly Color Slate = new Color32(42, 63, 85, 255);
-        public static readonly Color Mint = new Color32(109, 232, 189, 255);
+        public static readonly Color Ink = new Color32(67, 55, 81, 255);
+        public static readonly Color Paper = new Color32(255, 249, 226, 255);
+        public static readonly Color Peach = new Color32(255, 139, 111, 255);
+        public static readonly Color Honey = new Color32(255, 207, 87, 255);
+        public static readonly Color Mint = new Color32(118, 222, 169, 255);
+        public static readonly Color Shade = new Color32(47, 62, 90, 68);
+        private static Sprite rounded;
+
+        public static GameObject CreateCanvas(string name)
+        {
+            var root = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = root.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(500, 500);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            if (EventSystem.current == null)
+            {
+                var events = new GameObject("Input", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                events.transform.SetParent(root.transform, false);
+                if (Application.isMobilePlatform && Screen.dpi > 0)
+                    events.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Clamp(Mathf.RoundToInt(Screen.dpi / 20), 6, 40);
+            }
+            return root;
+        }
+
+        public static Rect SafeBounds(Rect pixels)
+        {
+            if (pixels.width <= 0 || pixels.height <= 0) return new Rect(0, 0, 1, 1);
+            return new Rect(pixels.x / Screen.width, pixels.y / Screen.height,
+                pixels.width / Screen.width, pixels.height / Screen.height);
+        }
+
+        // A shared nine-slice keeps the same corner radius across aspect ratios.
+        private static Sprite RoundedSprite()
+        {
+            if (rounded != null) return rounded;
+            var texture = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x, y), new Vector2(31.5f, 31.5f));
+                    texture.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(31.5f - distance)));
+                }
+            texture.Apply(false, true);
+            rounded = Sprite.Create(texture, new Rect(0, 0, 64, 64), Vector2.one * .5f,
+                100, 0, SpriteMeshType.FullRect, Vector4.one * 31);
+            return rounded;
+        }
+
+        public static Image Card(Transform parent, Color color, float x, float y, float w, float h,
+            float radius = 18, float depth = 4)
+        {
+            var image = Panel(parent, color, x, y, w, h);
+            image.sprite = RoundedSprite();
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 31 / radius;
+            if (depth > 0)
+            {
+                var shadow = image.gameObject.AddComponent<Shadow>();
+                shadow.effectDistance = new Vector2(0, -depth);
+                shadow.effectColor = Shade;
+            }
+            return image;
+        }
+
+        public static Button MenuButton(Transform parent, string text, Color color, Action click,
+            float x, float y, float width, float height, int size = 22)
+        {
+            var card = Card(parent, color, x, y, width, height, 30, 5);
+            card.name = text;
+            Label(card.transform, text, Ink, .05f, .12f, .9f, .76f, size);
+            return Clickable(card, click);
+        }
 
         public static RectTransform Box(Transform parent, string name, float x, float y, float w, float h)
         {
@@ -56,7 +129,8 @@ namespace HexPuzzle
             var button = background.gameObject.AddComponent<Button>();
             button.targetGraphic = background;
             var colors = button.colors;
-            colors.highlightedColor = new Color(.65f, .98f, .85f);
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color(.88f, .85f, .81f);
             colors.disabledColor = Color.white;
             button.colors = colors;
             button.onClick.AddListener(() => action());

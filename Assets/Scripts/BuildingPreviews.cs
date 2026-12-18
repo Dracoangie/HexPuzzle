@@ -15,7 +15,7 @@ namespace HexPuzzle
             camera.allowHDR = false;
             camera.transform.SetParent(studio, false);
             camera.orthographic = true;
-            camera.orthographicSize = .92f;
+            camera.orthographicSize = 1f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Color.clear;
             camera.targetTexture = strip;
@@ -29,7 +29,7 @@ namespace HexPuzzle
                 var model = models.Build(studio, CityPuzzle.Buildings[i], false).transform;
                 float x = (2 * i + 1 - count) * camera.orthographicSize;
                 model.localPosition += Vector3.right * x;
-                model.localRotation = Quaternion.Euler(0, -26, 0);
+                model.localRotation = Quaternion.Euler(0, 156, 0);
             }
 
             camera.Render();

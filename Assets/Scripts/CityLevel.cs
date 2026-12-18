@@ -9,7 +9,7 @@ namespace HexPuzzle
         public string title;
         [Tooltip("One row per line, top to bottom. Use 1-9 then A-Z for districts in list order.")]
         public string[] map;
-        [Tooltip("Use . for empty, H for House, P for Park, S for Shop and O for Office.")]
+        [Tooltip("Use . for empty, H for House, P for Grove, S for Market and O for Castle.")]
         public string[] clues;
         public District[] districts;
     }
@@ -19,7 +19,7 @@ namespace HexPuzzle
     {
         public string name;
         public Color color = Color.white;
-        [Tooltip("One letter per plot. Example: HHPS requires two houses, a park and a shop.")]
+        [Tooltip("One letter per plot. Example: HHPS requires two houses, a grove and a market.")]
         public string needs;
     }
 }

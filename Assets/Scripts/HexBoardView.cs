@@ -12,6 +12,7 @@ namespace HexPuzzle
         [SerializeField, Range(30, 80)] private float tilt = 55;
 
         private Camera boardCamera;
+        private Lagoon lagoon;
         private CityGame game;
         private CityPuzzle Puzzle => game.Puzzle;
         private CityModels models;
@@ -31,6 +32,7 @@ namespace HexPuzzle
         private void Start()
         {
             boardCamera = GetComponent<Camera>();
+            lagoon = gameObject.AddComponent<Lagoon>();
             if (!TryGetComponent<PhysicsRaycaster>(out _))
                 gameObject.AddComponent<PhysicsRaycaster>();
             game = new CityGame(level);
@@ -39,6 +41,7 @@ namespace HexPuzzle
             mesh = HexTileMesh.Create();
             tiles = new MeshRenderer[Puzzle.Cells.Length];
             buildings = new GameObject[tiles.Length];
+            var centers = new List<Vector3>(tiles.Length);
             for (int i = 0; i < tiles.Length; i++)
             {
                 var cell = Puzzle.Cells[i];
@@ -46,6 +49,7 @@ namespace HexPuzzle
                 tile.transform.SetParent(board, false);
                 float x = Mathf.Sqrt(3f) * (cell.Q + cell.R * .5f);
                 tile.transform.localPosition = new Vector3(x, 0, -1.5f * cell.R);
+                centers.Add(tile.transform.localPosition);
                 tile.AddComponent<MeshFilter>().sharedMesh = mesh;
                 tile.AddComponent<MeshCollider>().sharedMesh = mesh;
                 var plot = tile.AddComponent<BuildingInput>();
@@ -57,6 +61,7 @@ namespace HexPuzzle
             }
 
             DrawBorders();
+            models.AddShore(board, centers, 1.16f, -.31f);
             hud = new CityHud(level, models, this, Restart, tilt, angle =>
             {
                 tilt = angle;
@@ -107,8 +112,9 @@ namespace HexPuzzle
             }
 
             // Shift the board into the free space without stretching the hexagons.
-            float size = Mathf.Max(halfHeight / viewport.height, halfWidth / (viewport.width * lastAspect));
+            float size = Mathf.Max((halfHeight + .12f) / viewport.height, (halfWidth + .28f) / (viewport.width * lastAspect));
             boardCamera.orthographicSize = size;
+            lagoon.Fit(boardCamera);
             transform.position += transform.right * ((1 - 2 * viewport.center.x) * size * lastAspect);
             transform.position += transform.up * (.5f * transform.forward.z + (1 - 2 * viewport.center.y) * size);
         }
@@ -121,7 +127,7 @@ namespace HexPuzzle
 
         public void Tap(BuildingInput source)
         {
-            if (dragging != null || game.Finished) return;
+            if (dragging != null || game.Finished || hud.MenuOpen) return;
             int index = source.PlotIndex;
             if (index < 0)
             {
@@ -163,7 +169,7 @@ namespace HexPuzzle
 
         public void BeginDrag(BuildingInput source, PointerEventData data)
         {
-            if (dragging != null || game.Finished) return;
+            if (dragging != null || game.Finished || hud.MenuOpen) return;
             int from = source.PlotIndex;
             if (from >= 0 && (Puzzle.IsFixed(from) || Puzzle.At(from) == CityPuzzle.Empty)) return;
 
@@ -171,7 +177,7 @@ namespace HexPuzzle
             pointerId = data.pointerId;
             bool moving = from >= 0;
             if (moving) buildings[from].SetActive(false);
-            ClearSelection(moving ? "Drag back to the tray to remove" : "Release on a plot");
+            ClearSelection();
             hud.BeginPreview(moving ? Puzzle.At(from) : source.Building);
             PreviewDrag(source, data);
         }
@@ -244,6 +250,14 @@ namespace HexPuzzle
         {
             buildings[index] = models.Build(tiles[index].transform, Puzzle.At(index),
                 Puzzle.IsFixed(index), buildings[index]);
+        }
+
+        public void OpenMenu()
+        {
+            if (hud.MenuOpen || game.Lost) return;
+            CancelDrag();
+            ClearSelection();
+            hud.OpenMenu(game);
         }
 
         private void Restart()

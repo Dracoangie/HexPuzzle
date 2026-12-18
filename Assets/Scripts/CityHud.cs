@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using static HexPuzzle.HudWidgets;
 using Object = UnityEngine.Object;
@@ -13,17 +11,19 @@ namespace HexPuzzle
     {
         private readonly GameObject root;
         private readonly RenderTexture previews;
-        private readonly RectTransform safe, header, title, tilt, restart, tray;
+        private readonly RectTransform safe, header, tray, bubble;
         private readonly Text progress, hint;
         private readonly Text[] hearts = new Text[CityGame.StartingLives];
-        private static readonly Color Coral = new Color32(255, 116, 117, 255);
-        private readonly RectTransform defeat, dialog;
-        private readonly Text reason;
+        private static readonly Color Coral = new Color32(229, 77, 97, 255);
+        private readonly CityMenu menu;
+        public bool MenuOpen => menu.Visible;
+        private readonly Color[] tints = { new Color32(255, 214, 188, 255), new Color32(195, 234, 176, 255),
+            new Color32(255, 232, 161, 255), new Color32(194, 224, 255, 255) };
         private readonly Image progressFill;
         private readonly RawImage ghost;
         private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
         private readonly Dictionary<District, string> goals = new();
-        private static readonly string[] Names = { "House", "Park", "Shop", "Office" };
+        private static readonly string[] Names = { "House", "Grove", "Market", "Castle" };
 
         public CityHud(CityLevel level, CityModels buildings, HexBoardView board, Action reset,
             float angle, Action<float> changeTilt)
@@ -34,44 +34,33 @@ namespace HexPuzzle
                 antiAliasing = 2
             };
             RestorePreviews(buildings);
-            root = new GameObject("City HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = root.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(500, 500);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            if (EventSystem.current == null)
-            {
-                var events = new GameObject("Input", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                events.transform.SetParent(root.transform);
-                if (Application.isMobilePlatform && Screen.dpi > 0)
-                    events.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Clamp(Mathf.RoundToInt(Screen.dpi / 20), 6, 40);
-            }
-
+            root = CreateCanvas("City HUD");
             safe = Box(root.transform, "Safe area", 0, 0, 1, 1);
             header = Box(safe, "Header", 0, 0, 1, 1);
-            title = Box(header, "Level", 0, 0, 1, 1);
-            Label(title, level.title, Paper, 0, .28f, .55f, .64f, 25, TextAnchor.MiddleLeft);
+            var title = Card(header, Paper, 0, 0, .8f, 1, 24).transform;
+            Label(title, level.title, Ink, .055f, .29f, .48f, .63f, 23, TextAnchor.MiddleLeft);
             for (int i = 0; i < hearts.Length; i++)
-                hearts[i] = Label(title, "♥", Coral, .57f + .08f * i, .28f, .08f, .64f, 27);
-            progress = Label(title, "", Mint, .82f, .28f, .18f, .64f, 17, TextAnchor.MiddleRight);
-            var track = Panel(title, Slate, 0, .12f, 1, .06f);
-            progressFill = Panel(track.transform, Mint, 0, 0, 1, 1);
-            tilt = AddTiltControl(angle, changeTilt);
-            var button = Panel(header, Slate, 0, 0, 1, 1);
-            restart = button.rectTransform;
-            Clickable(button, reset);
-            Label(restart, "Restart", Paper, .06f, .1f, .88f, .8f, 17);
+                hearts[i] = Label(title, "♥", Coral, .54f + .076f * i, .29f, .076f, .63f, 28);
+            progress = Label(title, "", Ink, .77f, .29f, .18f, .63f, 17, TextAnchor.MiddleRight);
+            var track = Card(title, new Color32(226, 218, 196, 255), .06f, .17f, .88f, .095f, 5, 0);
+            progressFill = Card(track.transform, Mint, 0, 0, 1, 1, 5, 0);
+            var pause = Card(header, Honey, .835f, 0, .165f, 1, 24);
+            pause.name = "Pause";
+            Clickable(pause, board.OpenMenu);
+            for (int i = 0; i < 3; i++)
+                Card(pause.transform, Ink, .28f, .29f + i * .17f, .44f, .073f, 4, 0).raycastTarget = false;
 
             foreach (var area in level.districts) goals[area] = Describe(area);
-            hint = Label(safe, "", Mint, 0, 0, 1, 1, 17);
-            tray = Panel(safe, Slate, 0, 0, 1, 1).rectTransform;
+            bubble = Card(safe, Paper, 0, 0, 1, 1, 20).rectTransform;
+            bubble.name = "Plot details";
+            hint = Label(bubble, "", Ink, .03f, .06f, .94f, .88f, 17);
+            tray = Card(safe, Paper, 0, 0, 1, 1, 28, 6).rectTransform;
             tray.name = "Building tray";
             for (int i = 0; i < choices.Length; i++)
             {
                 char type = CityPuzzle.Buildings[i];
                 float width = 1f / choices.Length;
-                var slot = Panel(tray, Paper, (i + .045f) * width, .08f, .91f * width, .84f);
+                var slot = Card(tray, tints[i], .014f + (i + .04f) * width * .972f, .09f, .92f * width * .972f, .82f, 18, 0);
                 slot.name = Names[i];
                 choices[i] = slot;
                 var input = slot.gameObject.AddComponent<BuildingInput>();
@@ -87,17 +76,10 @@ namespace HexPuzzle
             ghost.raycastTarget = false;
             ghost.enabled = false;
 
-            defeat = Panel(root.transform, new Color(0, .03f, .08f, .8f), 0, 0, 1, 1).rectTransform;
-            defeat.name = "Game over";
-            dialog = Panel(defeat, Slate, 0, 0, 1, 1).rectTransform;
-            Label(dialog, "Game over", Paper, .05f, .68f, .9f, .23f, 32);
-            Label(dialog, "No lives left", Coral, .05f, .53f, .9f, .15f, 19);
-            reason = Label(dialog, "", Paper, .04f, .34f, .92f, .18f, 16);
-            var retry = Panel(dialog, Mint, .18f, .08f, .64f, .23f);
-            Clickable(retry, reset);
-            Label(retry.transform, "Try again", Ink, .06f, .1f, .88f, .8f, 20);
-            defeat.gameObject.SetActive(false);
+            menu = new CityMenu(root.transform, reset, angle, changeTilt);
         }
+
+        public void OpenMenu(CityGame game) => menu.Open(game);
 
         private static string Describe(District area)
         {
@@ -112,53 +94,23 @@ namespace HexPuzzle
             return area.name + "   /   " + string.Join("  ·  ", types);
         }
 
-        private RectTransform AddTiltControl(float angle, Action<float> changeTilt)
-        {
-            var control = Box(header, "Tilt", 0, 0, 1, 1);
-            var label = Label(control, "", Paper, 0, .1f, .38f, .8f, 17);
-            var touchArea = Panel(control, Color.clear, .43f, 0, .57f, 1);
-            var track = Panel(touchArea.transform, Slate, 0, .45f, 1, .1f);
-            var handle = Panel(track.transform, Mint, 0, 0, 1, 1).rectTransform;
-            handle.sizeDelta = new Vector2(15, 16);
-            var slider = touchArea.gameObject.AddComponent<Slider>();
-            slider.handleRect = handle;
-            slider.targetGraphic = handle.GetComponent<Image>();
-            slider.minValue = 30;
-            slider.maxValue = 80;
-            slider.wholeNumbers = true;
-            slider.value = angle;
-            label.text = $"Tilt {angle:0}°";
-            slider.onValueChanged.AddListener(value =>
-            {
-                label.text = $"Tilt {value:0}°";
-                changeTilt(value);
-            });
-            return control;
-        }
-
         public Rect Layout(float aspect, Rect safePixels)
         {
-            var bounds = new Rect(safePixels.x / Screen.width, safePixels.y / Screen.height,
-                safePixels.width / Screen.width, safePixels.height / Screen.height);
-            if (bounds.width <= 0 || bounds.height <= 0) bounds = new Rect(0, 0, 1, 1);
+            var bounds = SafeBounds(safePixels);
             Place(safe, bounds.x, bounds.y, bounds.width, bounds.height);
             float ratio = aspect * bounds.width / bounds.height;
-            float dialogWidth = Mathf.Min(.86f, .82f / ratio) * bounds.width;
-            float dialogHeight = Mathf.Min(.48f, .51f * ratio) * bounds.height;
-            Place(dialog, bounds.center.x - dialogWidth / 2, bounds.center.y - dialogHeight / 2,
-                dialogWidth, dialogHeight);
-            bool narrow = ratio < 1;
-            float top = narrow ? .86f : .89f;
-            Place(header, .04f, top, .92f, 1 - top);
-            Place(title, 0, narrow ? .51f : .07f, narrow ? 1 : .45f, narrow ? .48f : .86f);
-            Place(tilt, narrow ? 0 : .49f, .04f, narrow ? .62f : .31f, narrow ? .44f : .92f);
-            Place(restart, narrow ? .71f : .84f, narrow ? .04f : .1f, narrow ? .29f : .16f, narrow ? .44f : .8f);
+            menu.Layout(bounds, ratio);
+            float headerHeight = Mathf.Min(.125f, ratio * .15f);
+            float width = Mathf.Min(.92f, .96f / ratio);
+            float top = .97f - headerHeight;
+            Place(header, (1 - width) / 2, top, width, headerHeight);
 
             float trayHeight = Mathf.Min(.17f, ratio * .24f);
             float trayWidth = Mathf.Min(.92f, 3.8f * trayHeight / ratio);
-            Place(tray, (1 - trayWidth) / 2, .024f, trayWidth, trayHeight);
-            Place(hint.rectTransform, .03f, trayHeight + .034f, .94f, .046f);
-            float bottom = trayHeight + .09f;
+            Place(tray, (1 - trayWidth) / 2, .03f, trayWidth, trayHeight);
+            float infoHeight = Mathf.Min(.073f, .1f * ratio);
+            Place(bubble, (1 - width) / 2, trayHeight + .05f, width, infoHeight);
+            float bottom = trayHeight + infoHeight + .06f;
             return new Rect(bounds.x + .025f * bounds.width, bounds.y + bottom * bounds.height,
                 .95f * bounds.width, (top - bottom) * bounds.height);
         }
@@ -167,16 +119,16 @@ namespace HexPuzzle
         {
             var puzzle = game.Puzzle;
             for (int i = 0; i < hearts.Length; i++)
-                hearts[i].color = i < game.Lives ? Coral : Slate;
-            defeat.gameObject.SetActive(game.Lost);
-            if (game.Lost) reason.text = message;
+                hearts[i].color = i < game.Lives ? Coral : new Color32(219, 205, 196, 255);
             progress.text = $"{puzzle.Filled} / {puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
             for (int i = 0; i < choices.Length; i++)
-                choices[i].color = CityPuzzle.Buildings[i] == choice ? Mint : Paper;
-            hint.color = mistake ? Coral : area?.color ?? Mint;
-            hint.text = puzzle.Complete ? "City complete!" : message ??
-                (area != null ? goals[area] : choice != CityPuzzle.Empty ? "Tap a plot" : "Tap a plot or drag a building");
+                choices[i].color = CityPuzzle.Buildings[i] == choice ? Mint : tints[i];
+
+            bubble.gameObject.SetActive(!game.Finished && (mistake || area != null));
+            hint.color = mistake ? new Color32(177, 52, 72, 255) : Ink;
+            hint.text = mistake ? message : area != null ? goals[area] : "";
+            if (game.Finished) menu.Open(game, message);
         }
 
         public void RestorePreviews(CityModels models)
