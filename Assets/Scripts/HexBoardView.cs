@@ -18,6 +18,7 @@ namespace HexPuzzle
         private CityModels models;
         private CityHud hud;
         private Transform board;
+        private MeshRenderer[] castle;
         private Mesh mesh;
         private MeshRenderer[] tiles;
         private GameObject[] buildings;
@@ -61,7 +62,8 @@ namespace HexPuzzle
             }
 
             DrawBorders();
-            models.AddShore(board, centers, 1.16f, -.31f);
+            castle = CastleIsland.Create(models, board, centers, level.map.Length / 2)
+                .GetComponentsInChildren<MeshRenderer>();
             hud = new CityHud(level, models, this, Restart, tilt, angle =>
             {
                 tilt = angle;
@@ -103,20 +105,28 @@ namespace HexPuzzle
             transform.rotation = Quaternion.Euler(tilt, 0, 0);
             transform.position = -transform.forward * (10f + level.map.Length);
             float halfWidth = 0;
-            float halfHeight = 0;
+            float bottom = 0, top = 0;
             foreach (var tile in tiles)
             {
                 Vector3 center = transform.InverseTransformPoint(tile.transform.position);
                 halfWidth = Mathf.Max(halfWidth, Mathf.Abs(center.x) + 1f);
-                halfHeight = Mathf.Max(halfHeight, Mathf.Abs(center.y) + 1.32f);
+                bottom = Mathf.Min(bottom, center.y - 1.35f);
+                top = Mathf.Max(top, center.y + 1.35f);
+            }
+            foreach (var part in castle)
+            {
+                var bounds = part.bounds;
+                halfWidth = Mathf.Max(halfWidth, Mathf.Abs(bounds.center.x) + bounds.extents.x);
+                bottom = Mathf.Min(bottom, transform.InverseTransformPoint(bounds.min).y);
+                top = Mathf.Max(top, transform.InverseTransformPoint(bounds.max).y);
             }
 
             // Shift the board into the free space without stretching the hexagons.
-            float size = Mathf.Max((halfHeight + .12f) / viewport.height, (halfWidth + .28f) / (viewport.width * lastAspect));
+            float size = Mathf.Max(((top - bottom) * .5f + .2f) / viewport.height, (halfWidth + .28f) / (viewport.width * lastAspect));
             boardCamera.orthographicSize = size;
             lagoon.Fit(boardCamera);
             transform.position += transform.right * ((1 - 2 * viewport.center.x) * size * lastAspect);
-            transform.position += transform.up * (.5f * transform.forward.z + (1 - 2 * viewport.center.y) * size);
+            transform.position += transform.up * ((top + bottom) * .5f + (1 - 2 * viewport.center.y) * size);
         }
 
         private void Update()

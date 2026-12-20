@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HexPuzzle
 {
-    // Each building variant uses a single mesh shared across all matching plots.
+    // Share meshes and materials across matching plots.
     public class CityModels
     {
         private readonly Material material;
@@ -14,6 +14,7 @@ namespace HexPuzzle
         private readonly Dictionary<char, Mesh> buildings = new();
         private readonly Dictionary<PrimitiveType, Mesh> primitives = new();
         private Mesh borders, shore;
+        private readonly List<Mesh> islandMeshes = new();
 
         public CityModels(Material material)
         {
@@ -30,7 +31,6 @@ namespace HexPuzzle
             buildings['H'] = LoadMesh("building_home_A_red");
             buildings['P'] = LoadMesh("trees_A_medium");
             buildings['S'] = LoadMesh("building_market_yellow");
-            buildings['O'] = LoadMesh("building_castle_blue");
         }
 
         private static Mesh LoadMesh(string name) =>
@@ -57,6 +57,38 @@ namespace HexPuzzle
         {
             renderer.sharedMaterial = material;
             Tint(renderer, color);
+        }
+
+        public void AddMesh(Transform parent, Mesh mesh, Color? color = null)
+        {
+            var item = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
+            item.transform.SetParent(parent, false);
+            item.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = item.GetComponent<MeshRenderer>();
+            if (color.HasValue) Paint(renderer, color.Value);
+            else renderer.sharedMaterials = modelLayers;
+            mesh.UploadMeshData(true);
+            islandMeshes.Add(mesh);
+        }
+
+        public void Ramparts(Transform parent, List<Matrix4x4> sections)
+        {
+            var wall = LoadMesh("wall_straight");
+            var pieces = new CombineInstance[sections.Count];
+            var directions = new List<Vector3>();
+            wall.GetUVs(2, directions);
+            var ink = new List<Vector3>(directions.Count * sections.Count);
+            for (int i = 0; i < sections.Count; i++)
+            {
+                pieces[i] = new CombineInstance { mesh = wall, transform = sections[i] };
+                // CombineMeshes transforms normals but treats outline directions as UVs.
+                var normalMatrix = sections[i].inverse.transpose;
+                foreach (var direction in directions) ink.Add(normalMatrix.MultiplyVector(direction).normalized);
+            }
+            var mesh = new Mesh { name = "Ramparts", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.CombineMeshes(pieces);
+            mesh.SetUVs(2, ink);
+            AddMesh(parent, mesh);
         }
 
         private void Tint(Renderer renderer, Color color)
@@ -145,15 +177,34 @@ namespace HexPuzzle
                 }
             }
 
-            var mesh = buildings[type];
-            float size = type switch { 'H' => 1.24f, 'P' => .74f, 'S' => .76f, _ => .39f };
+            float size = type switch { 'H' => 1.24f, 'P' => .74f, 'S' => .76f, _ => .94f };
             model.transform.localPosition = Vector3.up * (fixedPlot ? .28f : .205f);
             model.transform.localScale = Vector3.one * size;
             model.transform.localRotation = Quaternion.Euler(0, 160, 0);
-            model.GetComponent<MeshFilter>().sharedMesh = mesh;
             var box = model.GetComponent<BoxCollider>();
-            box.center = mesh.bounds.center;
-            box.size = mesh.bounds.size;
+            // Keep the mill's moving blades separate and reuse them when this plot changes.
+            bool mill = type == 'O';
+            var child = model.transform.Find("Windmill");
+            if (mill && child == null)
+            {
+                child = Decor(model.transform, "building_windmill_blue", Vector3.zero, 1);
+                child.name = "Windmill";
+                child.gameObject.AddComponent<Windmill>();
+            }
+            if (child != null) child.gameObject.SetActive(mill);
+            model.GetComponent<MeshRenderer>().enabled = !mill;
+            if (mill)
+            {
+                box.center = Vector3.up * .74f;
+                box.size = new Vector3(1, 1.48f, 1);
+            }
+            else
+            {
+                var mesh = buildings[type];
+                model.GetComponent<MeshFilter>().sharedMesh = mesh;
+                box.center = mesh.bounds.center;
+                box.size = mesh.bounds.size;
+            }
             model.SetActive(true);
             return model;
         }
@@ -164,6 +215,7 @@ namespace HexPuzzle
             Object.Destroy(shore);
             Object.Destroy(scenery);
             Object.Destroy(tile);
+            foreach (var mesh in islandMeshes) Object.Destroy(mesh);
         }
     }
 }

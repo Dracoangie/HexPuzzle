@@ -23,7 +23,7 @@ namespace HexPuzzle
         private readonly RawImage ghost;
         private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
         private readonly Dictionary<District, string> goals = new();
-        private static readonly string[] Names = { "House", "Grove", "Market", "Castle" };
+        private static readonly string[] Names = { "House", "Grove", "Market", "Windmill" };
 
         public CityHud(CityLevel level, CityModels buildings, HexBoardView board, Action reset,
             float angle, Action<float> changeTilt)
@@ -100,6 +100,16 @@ namespace HexPuzzle
             Place(safe, bounds.x, bounds.y, bounds.width, bounds.height);
             float ratio = aspect * bounds.width / bounds.height;
             menu.Layout(bounds, ratio);
+            if (ratio >= 1.55f)
+            {
+                // Leave the full screen height for the island between the controls.
+                float side = Mathf.Min(.27f, .6f / ratio);
+                Place(header, .02f, .97f - side * ratio * .18f, side, side * ratio * .18f);
+                Place(tray, .98f - side, .04f, side, side * ratio * .28f);
+                Place(bubble, .02f, .04f, side, .14f);
+                return new Rect(bounds.x + (side + .025f) * bounds.width, bounds.y + .025f * bounds.height,
+                    (.95f - side * 2) * bounds.width, .95f * bounds.height);
+            }
             float headerHeight = Mathf.Min(.125f, ratio * .15f);
             float width = Mathf.Min(.92f, .96f / ratio);
             float top = .97f - headerHeight;

@@ -104,7 +104,7 @@ namespace HexPuzzle.Tests
             var puzzle = NewGame();
             Assert.IsTrue(puzzle.TryPlace(13, 'O', out _));
             Assert.IsTrue(puzzle.TryPlace(18, 'O', out _));
-            Assert.IsFalse(puzzle.TryMove(13, 17)); // Next to the other office.
+            Assert.IsFalse(puzzle.TryMove(13, 17)); // Next to the other windmill.
             Assert.IsFalse(puzzle.TryMove(13, 9));  // Different district.
             Assert.IsFalse(puzzle.TryMove(13, 18)); // Occupied.
             Assert.IsFalse(puzzle.TryMove(13, -1));

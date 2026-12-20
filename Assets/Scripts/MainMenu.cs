@@ -13,7 +13,6 @@ namespace HexPuzzle
         private Lagoon lagoon;
         private CityModels models;
         private RectTransform safe, logo, actions, help, guide;
-        private Transform fan;
         private float aspect;
         private Rect safeArea;
 
@@ -74,9 +73,8 @@ namespace HexPuzzle
             models.Decor(island, "building_castle_blue", new Vector3(0, 0, .13f), .89f, 160);
             models.Decor(island, "building_home_A_red", new Vector3(-1, 0, -1.72f), 1.53f, 150);
             models.Decor(island, "building_market_yellow", new Vector3(1, 0, -1.72f), 1, 200);
-            var mill = models.Decor(island, "building_windmill_red", new Vector3(2, 0, 0), 1.38f, 210);
-            foreach (var part in mill.GetComponentsInChildren<Transform>())
-                if (part.name.Contains("fan")) fan = part;
+            models.Decor(island, "building_windmill_blue", new Vector3(2, 0, 0), 1.38f, 210)
+                .gameObject.AddComponent<Windmill>();
             models.Decor(island, "hills_A_trees", new Vector3(-2, 0, 0), 1.1f);
             models.Decor(island, "trees_A_medium", new Vector3(-1, 0, 1.7f), 1.25f);
             models.Decor(island, "trees_A_medium", new Vector3(1, 0, 1.7f), 1.15f);
@@ -119,7 +117,6 @@ namespace HexPuzzle
         private void Update()
         {
             if (aspect != view.aspect || safeArea != Screen.safeArea) Layout();
-            if (fan != null) fan.Rotate(0, 0, -20f * Time.deltaTime);
         }
 
         private void OnDestroy() => models?.Dispose();

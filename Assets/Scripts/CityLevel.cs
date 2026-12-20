@@ -9,7 +9,7 @@ namespace HexPuzzle
         public string title;
         [Tooltip("One row per line, top to bottom. Use 1-9 then A-Z for districts in list order.")]
         public string[] map;
-        [Tooltip("Use . for empty, H for House, P for Grove, S for Market and O for Castle.")]
+        [Tooltip("Use . for empty, H for House, P for Grove, S for Market and O for Windmill.")]
         public string[] clues;
         public District[] districts;
     }
