@@ -13,7 +13,8 @@ namespace HexPuzzle
         private readonly Material tile;
         private readonly Dictionary<char, Mesh> buildings = new();
         private readonly Dictionary<PrimitiveType, Mesh> primitives = new();
-        private Mesh borders, shore;
+        private Mesh shore;
+        private readonly Material landscape, outline;
         private readonly List<Mesh> islandMeshes = new();
 
         public CityModels(Material material)
@@ -22,12 +23,13 @@ namespace HexPuzzle
             scenery = new Material(material);
             scenery.SetTexture("_BaseMap", Resources.Load<Texture2D>("KayKit/hexagons_medieval"));
             scenery.SetColor("_BaseColor", Color.white);
-            var outline = Resources.Load<Material>("Outline");
+            outline = new Material(Resources.Load<Material>("Outline"));
+            outline.SetFloat("_Width", outline.GetFloat("_Width") * .42f);
             modelLayers = new[] { scenery, outline };
             tile = new Material(material);
             tile.EnableKeyword("_HEX_RIM");
-            tile.SetColor("_Ink", outline.GetColor("_Ink"));
-            tile.SetFloat("_Width", outline.GetFloat("_Width"));
+            landscape = new Material(material);
+            landscape.EnableKeyword("_LANDSCAPE");
             buildings['H'] = LoadMesh("building_home_A_red");
             buildings['P'] = LoadMesh("trees_A_medium");
             buildings['S'] = LoadMesh("building_market_yellow");
@@ -59,13 +61,14 @@ namespace HexPuzzle
             Tint(renderer, color);
         }
 
-        public void AddMesh(Transform parent, Mesh mesh, Color? color = null)
+        public void AddMesh(Transform parent, Mesh mesh, Color? color = null, bool useVertexColors = false)
         {
             var item = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
             item.transform.SetParent(parent, false);
             item.GetComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = item.GetComponent<MeshRenderer>();
-            if (color.HasValue) Paint(renderer, color.Value);
+            if (useVertexColors) renderer.sharedMaterial = landscape;
+            else if (color.HasValue) Paint(renderer, color.Value);
             else renderer.sharedMaterials = modelLayers;
             mesh.UploadMeshData(true);
             islandMeshes.Add(mesh);
@@ -108,20 +111,6 @@ namespace HexPuzzle
             return mesh;
         }
 
-        public void DrawBorders(Transform board, List<Matrix4x4> edges)
-        {
-            if (edges.Count == 0) return;
-            var segments = new CombineInstance[edges.Count];
-            var cube = Primitive(PrimitiveType.Cube);
-            for (int i = 0; i < edges.Count; i++)
-                segments[i] = new CombineInstance { mesh = cube, transform = edges[i] };
-            borders = new Mesh { name = "District borders" };
-            borders.CombineMeshes(segments);
-            borders.UploadMeshData(true);
-            board.gameObject.AddComponent<MeshFilter>().sharedMesh = borders;
-            Paint(board.gameObject.AddComponent<MeshRenderer>(), new Color32(91, 73, 97, 255));
-        }
-
         // A single silhouette shared by the sand and the shallow water around the island.
         public void AddShore(Transform island, List<Vector3> centers, float radius, float height)
         {
@@ -149,8 +138,8 @@ namespace HexPuzzle
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 Paint(renderer, color);
             }
-            Layer("Sand", new Color32(236, 184, 116, 255), height, 1);
-            Layer("Foam", new Color32(184, 242, 231, 255), height - .14f, 1.045f);
+            Layer("Sand", new Color32(225, 195, 141, 255), height, 1);
+            Layer("Shallows", new Color32(113, 199, 202, 255), height - .14f, 1.07f);
         }
 
         public GameObject Build(Transform tile, char type, bool fixedPlot, GameObject model = null)
@@ -173,7 +162,7 @@ namespace HexPuzzle
                     basePlate.localPosition = Vector3.up * .23f;
                     basePlate.localScale = new Vector3(1.43f, .045f, 1.43f);
                     basePlate.gameObject.AddComponent<MeshFilter>().sharedMesh = Primitive(PrimitiveType.Cylinder);
-                    Paint(basePlate.gameObject.AddComponent<MeshRenderer>(), HudWidgets.Paper);
+                    Paint(basePlate.gameObject.AddComponent<MeshRenderer>(), new Color32(244, 222, 169, 255));
                 }
             }
 
@@ -211,7 +200,8 @@ namespace HexPuzzle
 
         public void Dispose()
         {
-            Object.Destroy(borders);
+            Object.Destroy(landscape);
+            Object.Destroy(outline);
             Object.Destroy(shore);
             Object.Destroy(scenery);
             Object.Destroy(tile);

@@ -17,9 +17,9 @@ namespace HexPuzzle
             {
                 float angle = i * Mathf.PI / 3;
                 var direction = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle));
-                top[i] = direction * 0.88f + Vector3.up * 0.2f;
-                rim[i] = direction * 0.95f + Vector3.up * 0.13f;
-                bottom[i] = direction * 0.95f - Vector3.up * 0.2f;
+                top[i] = direction * .978f + Vector3.up * .2f;
+                rim[i] = direction + Vector3.up * .166f;
+                bottom[i] = direction - Vector3.up * .2f;
             }
 
             // Separate vertices keep the lighting flat on each face.

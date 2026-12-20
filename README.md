@@ -9,7 +9,7 @@ The tray offers House, Grove, Market and Windmill. The game checks placements
 when you release the building or finish tapping. Invalid moves leave the board unchanged.
 The castle, ramparts and harbor are scenery. Only the colored plots count toward the puzzle.
 
-Tap a plot to read its district's requirements. Drag an existing building to an empty
+Tap a plot to highlight its district and read the requirements. Drag an existing building to an empty
 plot in the same district to move it or back to the bottom tray to remove it.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
 Each game starts with three lives. An invalid placement or move costs one life.
@@ -42,6 +42,11 @@ After a win, **View town** reveals the finished town. Reopen the menu to replay 
 For example, the first row of New Beginnings has map `112` and clues `P.O`.
 The grove and empty plot belong to Sunny Homes, and the windmill belongs to Riverside.
 
+Enable **Riverside** on a 19-plot level to use the paths, stream and footbridge
+designed for New Beginnings. Disable it for different district layouts. The grass,
+stone borders, flowers and shoreline adapt to the board independently of this option.
+All adjacent plots still share an edge for gameplay, including across the stream.
+
 ## Art
 
 The FBX models and shared texture in `Assets/Resources/KayKit` come from
@@ -52,6 +57,7 @@ Use Git LFS when cloning the repository to retrieve the models and texture.
 The scenes share two URP materials in `Assets/Resources`. Edit **Toon** to change
 the shadow tint and sunlight threshold, and **Outline** to change the ink and
 stroke width. Width is measured in pixels for a 540-pixel short screen edge.
+The low-poly scenery uses 42% of that width to keep fine details visible.
 Keep each KayKit mesh to one submesh. `OutlineImporter` writes smooth outline
 directions into UV3 at import time, preserving flat normals for lighting.
 Keep **Read/Write** enabled on `wall_straight.fbx` so the game can combine the

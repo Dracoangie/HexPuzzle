@@ -61,8 +61,8 @@ namespace HexPuzzle
                 UpdateBuilding(i);
             }
 
-            DrawBorders();
-            castle = CastleIsland.Create(models, board, centers, level.map.Length / 2)
+            var meadow = new Meadow(centers, Puzzle, level.riverside);
+            castle = CastleIsland.Create(models, board, centers, level.map.Length / 2, meadow)
                 .GetComponentsInChildren<MeshRenderer>();
             hud = new CityHud(level, models, this, Restart, tilt, angle =>
             {
@@ -73,23 +73,15 @@ namespace HexPuzzle
             ClearSelection();
         }
 
-        private void DrawBorders()
+        private void HighlightDistrict(int index, bool active)
         {
-            var edges = new List<Matrix4x4>();
+            var district = Puzzle.DistrictAt(index);
             for (int i = 0; i < tiles.Length; i++)
             {
-                for (int j = i + 1; j < tiles.Length; j++)
-                {
-                    if (Puzzle.DistrictAt(i) == Puzzle.DistrictAt(j) ||
-                        !Puzzle.Cells[i].IsNeighbor(Puzzle.Cells[j])) continue;
-
-                    Vector3 a = tiles[i].transform.localPosition;
-                    Vector3 b = tiles[j].transform.localPosition;
-                    edges.Add(Matrix4x4.TRS((a + b) / 2 + Vector3.up * .19f,
-                        Quaternion.LookRotation(b - a), new Vector3(1.06f, .09f, .16f)));
-                }
+                if (Puzzle.DistrictAt(i) != district) continue;
+                float glow = active ? (i == index ? .66f : .32f) : 0f;
+                models.PaintTile(tiles[i], Color.Lerp(district.color, Color.white, glow));
             }
-            models.DrawBorders(board, edges);
         }
 
         private void Layout()
@@ -157,7 +149,7 @@ namespace HexPuzzle
                 if (selected >= 0)
                 {
                     var area = Puzzle.DistrictAt(index);
-                    models.PaintTile(tiles[index], Color.Lerp(area.color, Color.white, .45f));
+                    HighlightDistrict(index, true);
                     hud.Refresh(game, area, selectedType);
                 }
                 else hud.Refresh(game, null, selectedType);
@@ -166,7 +158,7 @@ namespace HexPuzzle
 
         private void ResetSelection()
         {
-            if (selected >= 0) models.PaintTile(tiles[selected], Puzzle.DistrictAt(selected).color);
+            if (selected >= 0) HighlightDistrict(selected, false);
             selected = -1;
             selectedType = CityPuzzle.Empty;
         }

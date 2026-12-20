@@ -6,7 +6,7 @@ namespace HexPuzzle
     // Continue the grid behind the playable rows. The terrace has no plot inputs.
     public static class CastleIsland
     {
-        public static Transform Create(CityModels models, Transform board, List<Vector3> coast, int radius)
+        public static Transform Create(CityModels models, Transform board, List<Vector3> coast, int radius, Meadow meadow)
         {
             var terrace = new GameObject("Castle grounds").transform;
             terrace.SetParent(board, false);
@@ -24,8 +24,8 @@ namespace HexPuzzle
 
             for (int i = 0; i < 4; i++) Lawn(i - 1.5f, front);
             for (int i = -1; i <= 1; i++) Lawn(i, front + 1.5f);
-            models.AddShore(board, coast, 1.56f, -.31f);
-            Enclose(models, terrace, coast, back);
+            Enclose(models, terrace, coast, back, meadow);
+            models.AddMesh(terrace, meadow.Build(), useVertexColors: true);
 
             void Place(string name, float x, float z, float size, float yaw = 0)
             {
@@ -45,7 +45,7 @@ namespace HexPuzzle
             return terrace;
         }
 
-        private static void Enclose(CityModels models, Transform grounds, List<Vector3> coast, float back)
+        private static void Enclose(CityModels models, Transform grounds, List<Vector3> coast, float back, Meadow meadow)
         {
             var walls = new List<Matrix4x4>();
             var corners = new Vector3[6];
@@ -70,6 +70,7 @@ namespace HexPuzzle
                 if (coast.Exists(p => (p - neighbor).sqrMagnitude < .01f)) continue;
                 var start = Outer(center + a);
                 var end = Outer(center + b);
+                meadow.Shore(center + a, center + b, start, end);
                 var point = (start + end) / 2 - Vector3.up * .17f;
                 var rotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, end - start));
                 var scale = new Vector3((end - start).magnitude * .5f + .035f, .43f, .38f);
