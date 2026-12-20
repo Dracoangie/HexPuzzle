@@ -18,6 +18,19 @@ namespace HexPuzzle.Tests
         }
 
         [Test]
+        public void TrailClearanceLeavesOpeningsWithoutJoiningSeparatePaths()
+        {
+            var trails = new TrailMap();
+            trails.Add(new() { Vector3.left, Vector3.right }, .15f);
+            trails.Add(new() { Vector3.left + Vector3.forward, Vector3.right + Vector3.forward }, .12f);
+            Assert.IsTrue(trails.Contains(Vector3.zero, 0));
+            Assert.IsTrue(trails.Contains(Vector3.forward, 0));
+            Assert.IsFalse(trails.Contains(Vector3.forward * .5f, .05f));
+            Assert.IsFalse(trails.Contains(Vector3.forward * .2f, 0));
+            Assert.IsTrue(trails.Contains(Vector3.forward * .2f, .1f));
+        }
+
+        [Test]
         public void KayKitModelsHaveOutlineDirections()
         {
             var models = Resources.LoadAll<GameObject>("KayKit");

@@ -6,7 +6,7 @@ namespace HexPuzzle
     // Continue the grid behind the playable rows. The terrace has no plot inputs.
     public static class CastleIsland
     {
-        public static Transform Create(CityModels models, Transform board, List<Vector3> coast, int radius, Meadow meadow)
+        public static Transform Create(CityModels models, Transform board, List<Vector3> coast, int radius, Meadow meadow, Mesh tile)
         {
             var terrace = new GameObject("Castle grounds").transform;
             terrace.SetParent(board, false);
@@ -18,8 +18,11 @@ namespace HexPuzzle
             {
                 var point = new Vector3(column * step, 0, z);
                 coast.Add(point);
-                var lawn = models.Decor(terrace, "hex_grass", point + Vector3.up * .16f, step / 2);
-                lawn.localScale = new Vector3(step / 2, .5f, step / 2);
+                var lawn = new GameObject("Castle lawn", typeof(MeshFilter), typeof(MeshRenderer));
+                lawn.transform.SetParent(terrace, false);
+                lawn.transform.localPosition = point;
+                lawn.GetComponent<MeshFilter>().sharedMesh = tile;
+                models.PaintTile(lawn.GetComponent<MeshRenderer>(), new Color32(182, 199, 83, 255));
             }
 
             for (int i = 0; i < 4; i++) Lawn(i - 1.5f, front);
@@ -29,7 +32,7 @@ namespace HexPuzzle
 
             void Place(string name, float x, float z, float size, float yaw = 0)
             {
-                models.Decor(terrace, name, new Vector3(x, .16f, front + z), size, yaw);
+                models.Decor(terrace, name, new Vector3(x, .2f, front + z), size, yaw);
             }
 
             Place("building_castle_blue", 0, 1.14f, .94f, 190);

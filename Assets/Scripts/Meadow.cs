@@ -10,7 +10,7 @@ namespace HexPuzzle
         private readonly List<int> indices = new();
         private readonly List<Color32> colors = new();
         private readonly System.Random random = new(104);
-        private readonly List<Vector3> paths = new();
+        public TrailMap Trails { get; private set; }
         private readonly List<Vector3> stream = new();
 
         public Meadow(List<Vector3> centers, CityPuzzle puzzle, bool riverside)
@@ -21,7 +21,7 @@ namespace HexPuzzle
                 Scatter(centers[i]);
                 for (int j = 0; j < i; j++)
                     if (puzzle.Cells[i].IsNeighbor(puzzle.Cells[j]) && puzzle.DistrictAt(i) != puzzle.DistrictAt(j))
-                        StoneWall(centers[i], centers[j]);
+                        Fence(centers[i], centers[j]);
             }
         }
 
@@ -111,24 +111,24 @@ namespace HexPuzzle
 
         private void Riverside()
         {
-            var sand = Paint(238, 204, 148);
+            Trails = new TrailMap();
             var road = new List<Vector3>();
-            Curve(road, new(0, 4.52f), new(-.76f, 3.28f), new(-.46f, 2.25f),
-                new(-.86f, 1.26f), new(-.86f, -.06f), new(0, -1.32f),
-                new(.08f, -2.02f), new(.82f, -2.95f), new(.48f, -3.94f));
-            Strip(road, .27f, .206f, sand);
-            paths.AddRange(road);
+            Curve(road, new(0, 4.66f), new(-.36f, 3.92f), new(-.82f, 3.04f),
+                new(-.42f, 2.19f), new(-.86f, 1.14f), new(-.86f, -.06f),
+                new(-.12f, -1.06f), new(.02f, -1.98f), new(.76f, -2.94f), new(.48f, -3.94f));
+            Trails.Add(road, .19f);
             var lane = new List<Vector3>();
             Curve(lane, new(-2.62f, -1.65f), new(-1.77f, -2.33f),
                 new(-.8f, -2.1f), new(.13f, -2.02f), new(.87f, -1.56f));
-            Strip(lane, .2f, .209f, sand);
-            paths.AddRange(lane);
+            Trails.Add(lane, .15f);
 
             Curve(stream, new(-3.55f, .93f), new(-2.7f, .49f), new(-1.82f, .87f),
                 new(-.86f, .62f), new(.13f, .85f), new(1.04f, .54f),
                 new(1.9f, .94f), new(2.82f, .78f), new(3.55f, .99f));
             Strip(stream, .41f, .214f, Paint(213, 192, 132));
             Strip(stream, .32f, .22f, Paint(83, 177, 201));
+            Gravel(road);
+            Gravel(lane);
             for (int i = 3; i < stream.Count; i += 5)
             {
                 var point = stream[i] + Vector3.forward * Range(-.065f, .065f);
@@ -145,6 +145,21 @@ namespace HexPuzzle
                 Block(rail, Vector3.forward * .36f, .027f, .34f, .39f, Paint(117, 72, 43));
                 for (int i = -1; i <= 1; i++)
                     Block(rail + Vector3.forward * (.31f * i), Vector3.right * .04f, .04f, .22f, .44f, Paint(133, 82, 47));
+            }
+        }
+
+        private void Gravel(List<Vector3> samples)
+        {
+            // Sparse pairs of pebbles embedded in the worn shoulders.
+            for (int i = 3; i < samples.Count - 1; i += 4)
+            {
+                var tangent = (samples[i + 1] - samples[i - 1]).normalized;
+                var side = Vector3.Cross(tangent, Vector3.up);
+                var p = samples[i] + side * (i % 8 == 3 ? -.12f : .11f);
+                if (Near(stream, p, .4f)) continue;
+                Block(p, tangent * .038f, .021f, .185f, .213f, Paint(175, 125, 73));
+                Block(p + tangent * .07f + side * .04f, tangent * .021f, .015f,
+                    .185f, .218f, Paint(236, 199, 144));
             }
         }
 
@@ -187,15 +202,41 @@ namespace HexPuzzle
             return false;
         }
 
-        private void StoneWall(Vector3 a, Vector3 b)
+        private readonly HashSet<Vector3Int> posts = new();
+
+        private void Fence(Vector3 a, Vector3 b)
         {
             var along = Vector3.Cross(Vector3.up, (b - a).normalized);
-            for (int i = -2; i <= 2; i++)
+            var middle = (a + b) * .5f;
+            void Post(Vector3 p)
             {
-                var p = (a + b) * .5f + along * (i * .2f);
-                if (Near(stream, p, .32f) || Near(paths, p, .18f)) continue;
-                Block(p, along * .098f, .06f, .15f, Range(.28f, .33f),
-                    i % 2 == 0 ? Paint(151, 145, 116) : Paint(181, 176, 150));
+                if (!posts.Add(Vector3Int.RoundToInt(p * 100))) return;
+                float height = Range(.43f, .47f);
+                Block(p, along * .043f, .043f, .15f, height, Paint(120, 71, 41));
+                Block(p, along * .044f, .044f, height, height + .014f, Paint(224, 161, 91));
+            }
+
+            // Trim each span to leave openings at the stream and paths.
+            int first = -1;
+            for (int i = 0; i <= 21; i++)
+            {
+                var p = middle + along * (i * .05f - .5f);
+                if (i <= 20 && !Near(stream, p, .27f) && !(Trails?.Contains(p, .055f) ?? false))
+                {
+                    if (first < 0) first = i;
+                    continue;
+                }
+                if (first < 0) continue;
+                float length = (i - 1 - first) * .05f;
+                var start = middle + along * (first * .05f - .5f);
+                first = -1;
+                if (length < .25f) continue;
+                Post(start);
+                Post(start + along * length);
+                if (length > .65f) Post(start + along * (length * .5f));
+                var rail = along * (length * .5f);
+                Block(start + rail, rail, .024f, .256f, .30f, Paint(150, 88, 46));
+                Block(start + rail, rail, .028f, .354f, .405f, Paint(192, 119, 62));
             }
         }
 
@@ -205,10 +246,10 @@ namespace HexPuzzle
             {
                 var direction = Quaternion.Euler(0, Range(0, 360), 0) * Vector3.forward;
                 var p = center + direction * Range(.58f, .74f);
-                if (Near(stream, p, .26f) || Near(paths, p, .21f)) continue;
+                if (Near(stream, p, .26f) || (Trails?.Contains(p, .045f) ?? false)) continue;
                 if (i < 2)
                 {
-                    bool shrub = i == 0 && !Near(paths, p, .31f);
+                    bool shrub = i == 0 && !(Trails?.Contains(p, .16f) ?? false);
                     var root = p + Vector3.up * .2f;
                     Boulder(root, shrub ? .13f : .074f, shrub);
                     Boulder(root + Vector3.Cross(direction, Vector3.up) * .13f, shrub ? .085f : .04f, shrub);

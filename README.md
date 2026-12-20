@@ -44,7 +44,7 @@ The grove and empty plot belong to Sunny Homes, and the windmill belongs to Rive
 
 Enable **Riverside** on a 19-plot level to use the paths, stream and footbridge
 designed for New Beginnings. Disable it for different district layouts. The grass,
-stone borders, flowers and shoreline adapt to the board independently of this option.
+wooden fences, flowers and shoreline adapt to the board independently of this option.
 All adjacent plots still share an edge for gameplay, including across the stream.
 
 ## Art

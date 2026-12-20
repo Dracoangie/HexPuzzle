@@ -7,6 +7,8 @@ Shader "HexPuzzle/Toon"
         _Shade("Shadow tint", Color) = (.67,.63,.77,1)
         _Threshold("Sunlit threshold", Range(.1,1)) = .62
         [HideInInspector] _Cull("Cull", Float) = 2
+        [HideInInspector] _Trails("Dirt trails", 2D) = "black" {}
+        [HideInInspector] _TrailScale("Trail scale", Float) = 0
     }
     SubShader
     {
@@ -24,10 +26,13 @@ Shader "HexPuzzle/Toon"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_Trails);
+            SAMPLER(sampler_Trails);
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
                 half4 _BaseColor, _Shade;
                 half _Threshold;
+                float _TrailScale;
             CBUFFER_END
 
             struct Varyings
@@ -75,10 +80,17 @@ Shader "HexPuzzle/Toon"
                     float2 field = input.world.xz * 2.4;
                     half variation = sin(field.x + sin(field.y)) * cos(field.y * 1.6 + field.x);
                     color *= 1 + .055h * variation;
+                    // Shade dirt in the ground itself, including across tile bevels.
+                    float2 uv = input.world.xz * _TrailScale + .5;
+                    half wear = SAMPLE_TEXTURE2D(_Trails, sampler_Trails, uv).r;
+                    half trail = smoothstep(.31h, .58h, wear);
+                    half3 dirt = lerp(half3(.48,.26,.092), half3(.76,.49,.21), smoothstep(.43h,.68h,wear));
+                    dirt *= 1 - .095h * smoothstep(.78h, .98h, wear);
+                    color = lerp(color, dirt * tint * (1 + .095h * variation), trail);
                     float2 p = abs(input.plot);
                     float edge = max(p.x, dot(p, float2(.5, .8660254)));
                     float distance = .978 * .8660254 - edge;
-                    color *= lerp(.65h, 1.h, smoothstep(0, .035, distance));
+                    color *= lerp(.65h + .22h * trail, 1.h, smoothstep(0, .035, distance));
                 #elif defined(_LANDSCAPE)
                     color *= input.pigment;
                 #endif

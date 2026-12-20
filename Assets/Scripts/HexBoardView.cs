@@ -62,7 +62,8 @@ namespace HexPuzzle
             }
 
             var meadow = new Meadow(centers, Puzzle, level.riverside);
-            castle = CastleIsland.Create(models, board, centers, level.map.Length / 2, meadow)
+            if (meadow.Trails != null) models.SetTrails(meadow.Trails);
+            castle = CastleIsland.Create(models, board, centers, level.map.Length / 2, meadow, mesh)
                 .GetComponentsInChildren<MeshRenderer>();
             hud = new CityHud(level, models, this, Restart, tilt, angle =>
             {

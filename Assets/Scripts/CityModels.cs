@@ -11,6 +11,7 @@ namespace HexPuzzle
         private readonly Material scenery;
         private readonly Material[] modelLayers;
         private readonly Material tile;
+        private Texture2D trails;
         private readonly Dictionary<char, Mesh> buildings = new();
         private readonly Dictionary<PrimitiveType, Mesh> primitives = new();
         private Mesh shore;
@@ -47,6 +48,13 @@ namespace HexPuzzle
             foreach (var renderer in item.GetComponentsInChildren<MeshRenderer>())
                 renderer.sharedMaterials = modelLayers;
             return item;
+        }
+
+        public void SetTrails(TrailMap map)
+        {
+            trails = map.Bake();
+            tile.SetTexture("_Trails", trails);
+            tile.SetFloat("_TrailScale", 1f / TrailMap.WorldSize);
         }
 
         public void PaintTile(Renderer renderer, Color color)
@@ -205,6 +213,7 @@ namespace HexPuzzle
             Object.Destroy(shore);
             Object.Destroy(scenery);
             Object.Destroy(tile);
+            Object.Destroy(trails);
             foreach (var mesh in islandMeshes) Object.Destroy(mesh);
         }
     }
