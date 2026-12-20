@@ -56,7 +56,7 @@ namespace HexPuzzle
                 plot.PlotIndex = i;
                 plot.Board = this;
                 tiles[i] = tile.AddComponent<MeshRenderer>();
-                models.Paint(tiles[i], Puzzle.DistrictAt(i).color);
+                models.PaintTile(tiles[i], Puzzle.DistrictAt(i).color);
                 UpdateBuilding(i);
             }
 
@@ -147,7 +147,7 @@ namespace HexPuzzle
                 if (selected >= 0)
                 {
                     var area = Puzzle.DistrictAt(index);
-                    models.Paint(tiles[index], Color.Lerp(area.color, Color.white, .45f));
+                    models.PaintTile(tiles[index], Color.Lerp(area.color, Color.white, .45f));
                     hud.Refresh(game, area, selectedType);
                 }
                 else hud.Refresh(game, null, selectedType);
@@ -156,7 +156,7 @@ namespace HexPuzzle
 
         private void ResetSelection()
         {
-            if (selected >= 0) models.Paint(tiles[selected], Puzzle.DistrictAt(selected).color);
+            if (selected >= 0) models.PaintTile(tiles[selected], Puzzle.DistrictAt(selected).color);
             selected = -1;
             selectedType = CityPuzzle.Empty;
         }

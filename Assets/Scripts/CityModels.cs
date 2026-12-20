@@ -9,6 +9,8 @@ namespace HexPuzzle
         private readonly Material material;
         private readonly MaterialPropertyBlock properties = new();
         private readonly Material scenery;
+        private readonly Material[] modelLayers;
+        private readonly Material tile;
         private readonly Dictionary<char, Mesh> buildings = new();
         private readonly Dictionary<PrimitiveType, Mesh> primitives = new();
         private Mesh borders, shore;
@@ -19,7 +21,12 @@ namespace HexPuzzle
             scenery = new Material(material);
             scenery.SetTexture("_BaseMap", Resources.Load<Texture2D>("KayKit/hexagons_medieval"));
             scenery.SetColor("_BaseColor", Color.white);
-            scenery.SetFloat("_Smoothness", .06f);
+            var outline = Resources.Load<Material>("Outline");
+            modelLayers = new[] { scenery, outline };
+            tile = new Material(material);
+            tile.EnableKeyword("_HEX_RIM");
+            tile.SetColor("_Ink", outline.GetColor("_Ink"));
+            tile.SetFloat("_Width", outline.GetFloat("_Width"));
             buildings['H'] = LoadMesh("building_home_A_red");
             buildings['P'] = LoadMesh("trees_A_medium");
             buildings['S'] = LoadMesh("building_market_yellow");
@@ -36,15 +43,25 @@ namespace HexPuzzle
             item.localRotation = Quaternion.Euler(0, yaw, 0);
             item.localScale = Vector3.one * scale;
             foreach (var renderer in item.GetComponentsInChildren<MeshRenderer>())
-                renderer.sharedMaterial = scenery;
+                renderer.sharedMaterials = modelLayers;
             return item;
         }
 
-        public void Paint(Renderer renderer, Color color)
+        public void PaintTile(Renderer renderer, Color color)
+        {
+            renderer.sharedMaterial = tile;
+            Tint(renderer, color);
+        }
+
+        private void Paint(Renderer renderer, Color color)
         {
             renderer.sharedMaterial = material;
+            Tint(renderer, color);
+        }
+
+        private void Tint(Renderer renderer, Color color)
+        {
             properties.SetColor("_BaseColor", color);
-            properties.SetFloat("_Smoothness", 0.18f);
             renderer.SetPropertyBlock(properties);
         }
 
@@ -116,7 +133,7 @@ namespace HexPuzzle
             {
                 model = new GameObject("Building", typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
                 model.transform.SetParent(tile, false);
-                model.GetComponent<MeshRenderer>().sharedMaterial = scenery;
+                model.GetComponent<MeshRenderer>().sharedMaterials = modelLayers;
                 if (fixedPlot)
                 {
                     var basePlate = new GameObject("Fixed plot").transform;
@@ -146,6 +163,7 @@ namespace HexPuzzle
             Object.Destroy(borders);
             Object.Destroy(shore);
             Object.Destroy(scenery);
+            Object.Destroy(tile);
         }
     }
 }

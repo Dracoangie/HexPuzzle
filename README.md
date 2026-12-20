@@ -48,6 +48,12 @@ The FBX models and shared texture in `Assets/Resources/KayKit` come from
 released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 Use Git LFS when cloning the repository to retrieve the models and texture.
 
+The scenes share two URP materials in `Assets/Resources`. Edit **Toon** to change
+the shadow tint and sunlight threshold, and **Outline** to change the ink and
+stroke width. Width is measured in pixels for a 540-pixel short screen edge.
+Keep each KayKit mesh to one submesh. `OutlineImporter` writes smooth outline
+directions into UV3 at import time, preserving flat normals for lighting.
+
 ## Code
 
 - `HexBoard` generates axial coordinates and checks shared edges.
