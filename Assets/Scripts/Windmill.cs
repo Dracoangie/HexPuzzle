@@ -4,22 +4,12 @@ namespace HexPuzzle
 {
     public class Windmill : MonoBehaviour
     {
-        private Transform fan;
-
-        private void Awake()
-        {
-            foreach (var part in GetComponentsInChildren<Transform>())
-            {
-                if (!part.name.Contains("fan")) continue;
-                fan = part;
-                fan.Rotate(0, 0, 35);
-                break;
-            }
-        }
+        [SerializeField] private Transform fan;
+        [SerializeField] private float degreesPerSecond = -20f;
 
         private void Update()
         {
-            if (fan != null) fan.Rotate(0, 0, -20f * Time.deltaTime);
+            if (fan != null) fan.Rotate(0, 0, degreesPerSecond * Time.deltaTime);
         }
     }
 }

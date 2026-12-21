@@ -26,10 +26,10 @@ namespace HexPuzzle
 
             for (int i = 0; i < count; i++)
             {
-                var model = models.Build(studio, CityPuzzle.Buildings[i], false).transform;
+                var model = Object.Instantiate(models.Kit.Building(CityPuzzle.Buildings[i]), studio, false).transform;
                 float x = (2 * i + 1 - count) * camera.orthographicSize;
-                model.localPosition += Vector3.right * x;
-                model.localRotation = Quaternion.Euler(0, 156, 0);
+                model.localPosition = new Vector3(x, models.Kit.plot.anchor.localPosition.y, 0);
+                model.localRotation = Quaternion.Euler(0, -4, 0);
             }
 
             camera.Render();

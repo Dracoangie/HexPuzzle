@@ -7,6 +7,28 @@ namespace HexPuzzle.Tests
 {
     public class CityArtTests
     {
+        [Test]
+        public void IslandKitProvidesPlayablePlotsAndBuildings()
+        {
+            var kit = Resources.Load<IslandKit>("IslandKit");
+            Assert.IsNotNull(kit);
+            Assert.IsNotNull(kit.plot.ground);
+            Assert.IsNotNull(kit.plot.input);
+            Assert.IsNotNull(kit.plot.anchor);
+            Assert.IsNotNull(kit.plot.fixedAnchor);
+            Assert.IsNotNull(kit.plot.fixedBase);
+            Assert.IsNotNull(kit.plot.GetComponent<MeshCollider>().sharedMesh);
+            foreach (char type in CityPuzzle.Buildings)
+            {
+                var prefab = kit.Building(type);
+                Assert.IsNotNull(prefab.GetComponentInChildren<Collider>(), prefab.name);
+                Assert.IsNotNull(prefab.GetComponentInChildren<MeshRenderer>(), prefab.name);
+            }
+            Assert.IsNotNull(kit.windmill.GetComponentInChildren<Windmill>());
+            Assert.IsEmpty(kit.castle.GetComponentsInChildren<Collider>());
+            Assert.IsEmpty(kit.harbor.GetComponentsInChildren<Collider>());
+        }
+
         [TestCase("Toon")]
         [TestCase("Outline")]
         public void MaterialUsesSupportedShader(string name)

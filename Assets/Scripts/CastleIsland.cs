@@ -6,7 +6,7 @@ namespace HexPuzzle
     // Continue the grid behind the playable rows. The terrace has no plot inputs.
     public static class CastleIsland
     {
-        public static Transform Create(CityModels models, Transform board, List<Vector3> coast, int radius, Meadow meadow, Mesh tile)
+        public static Transform Create(CityModels models, Transform board, List<Vector3> coast, int radius, Meadow meadow)
         {
             var terrace = new GameObject("Castle grounds").transform;
             terrace.SetParent(board, false);
@@ -21,30 +21,16 @@ namespace HexPuzzle
                 var lawn = new GameObject("Castle lawn", typeof(MeshFilter), typeof(MeshRenderer));
                 lawn.transform.SetParent(terrace, false);
                 lawn.transform.localPosition = point;
-                lawn.GetComponent<MeshFilter>().sharedMesh = tile;
+                lawn.GetComponent<MeshFilter>().sharedMesh = models.Kit.plot.GetComponent<MeshFilter>().sharedMesh;
                 models.PaintTile(lawn.GetComponent<MeshRenderer>(), new Color32(182, 199, 83, 255));
             }
 
             for (int i = 0; i < 4; i++) Lawn(i - 1.5f, front);
             for (int i = -1; i <= 1; i++) Lawn(i, front + 1.5f);
             Enclose(models, terrace, coast, back, meadow);
-            models.AddMesh(terrace, meadow.Build(), useVertexColors: true);
-
-            void Place(string name, float x, float z, float size, float yaw = 0)
-            {
-                models.Decor(terrace, name, new Vector3(x, .2f, front + z), size, yaw);
-            }
-
-            Place("building_castle_blue", 0, 1.14f, .94f, 190);
-            Place("wall_straight_gate", 0, .02f, .78f, 180);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Place("building_tower_A_blue", side * 1.5f * step, .05f, .78f, 180);
-                Place("wall_straight", side * 1.56f, .02f, .78f, 180);
-                Place("trees_A_medium", side * 1.85f, 1.5f, .72f, side * 35);
-                Place("trees_A_medium", side * 1.38f, .84f, .46f);
-                Place("trees_A_medium", side * 3f, -.32f, .36f, 60);
-            }
+            models.AddMesh(terrace, meadow.Build());
+            var castle = Object.Instantiate(models.Kit.castle, terrace, false);
+            castle.transform.localPosition = Vector3.forward * front;
             return terrace;
         }
 
@@ -80,9 +66,8 @@ namespace HexPuzzle
                 // The front row starts on either a whole or a half column.
                 if (i == 2 && Mathf.Abs(center.z + back) < .01f && center.x >= 0 && center.x < 1)
                 {
-                    var gate = models.Decor(grounds, "wall_straight_gate", point, 1, rotation.eulerAngles.y);
-                    gate.localScale = new Vector3(scale.x, .58f, scale.z);
-                    Harbor.Create(models, grounds, point, rotation);
+                    var harbor = Object.Instantiate(models.Kit.harbor, grounds, false);
+                    harbor.Place(point, rotation, scale.x);
                     continue;
                 }
                 walls.Add(Matrix4x4.TRS(point, rotation, scale));

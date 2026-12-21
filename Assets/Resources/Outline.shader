@@ -33,7 +33,7 @@ Shader "HexPuzzle/Outline"
                 direction *= rsqrt(max(dot(direction, direction), .0001));
                 // Scale with the short edge, including the small preview render target.
                 float2 size = _ScaledScreenParams.xy;
-                float pixels = _Width * max(.8, min(size.x, size.y) / 540.0);
+                float pixels = .42 * _Width * max(.8, min(size.x, size.y) / 540.0);
                 clipPos.xy += direction * (2 * pixels / size) * clipPos.w;
                 return clipPos;
             }

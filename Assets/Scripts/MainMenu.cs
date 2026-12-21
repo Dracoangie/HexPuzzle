@@ -8,10 +8,9 @@ namespace HexPuzzle
     [RequireComponent(typeof(Camera))]
     public class MainMenu : MonoBehaviour
     {
-        [SerializeField] private Material tileMaterial = null;
+        [SerializeField] private GameObject village = null;
         private Camera view;
         private Lagoon lagoon;
-        private CityModels models;
         private RectTransform safe, logo, actions, help, guide;
         private float aspect;
         private Rect safeArea;
@@ -20,8 +19,7 @@ namespace HexPuzzle
         {
             view = GetComponent<Camera>();
             lagoon = gameObject.AddComponent<Lagoon>();
-            models = new CityModels(tileMaterial);
-            CreateIsland();
+            Instantiate(village);
 
             var canvas = CreateCanvas("Main menu");
             safe = Box(canvas.transform, "Safe area", 0, 0, 1, 1);
@@ -56,30 +54,6 @@ namespace HexPuzzle
             var shadow = word.gameObject.AddComponent<Shadow>();
             shadow.effectDistance = new Vector2(0, -5);
             shadow.effectColor = Ink;
-        }
-
-        private void CreateIsland()
-        {
-            var island = new GameObject("Village").transform;
-            var centers = new System.Collections.Generic.List<Vector3>();
-            foreach (var cell in HexBoard.Create(1))
-            {
-                var point = new Vector3(2 * cell.Q + cell.R, 0, -Mathf.Sqrt(3) * cell.R);
-                centers.Add(point);
-                models.Decor(island, "hex_grass", point, 1).localScale = new Vector3(1, .52f, 1);
-            }
-            models.AddShore(island, centers, 1.42f, -.63f);
-
-            models.Decor(island, "building_castle_blue", new Vector3(0, 0, .13f), .89f, 160);
-            models.Decor(island, "building_home_A_red", new Vector3(-1, 0, -1.72f), 1.53f, 150);
-            models.Decor(island, "building_market_yellow", new Vector3(1, 0, -1.72f), 1, 200);
-            models.Decor(island, "building_windmill_blue", new Vector3(2, 0, 0), 1.38f, 210)
-                .gameObject.AddComponent<Windmill>();
-            models.Decor(island, "hills_A_trees", new Vector3(-2, 0, 0), 1.1f);
-            models.Decor(island, "trees_A_medium", new Vector3(-1, 0, 1.7f), 1.25f);
-            models.Decor(island, "trees_A_medium", new Vector3(1, 0, 1.7f), 1.15f);
-            models.Decor(island, "cloud_small", new Vector3(-2.8f, 2.45f, 1.6f), .57f);
-            models.Decor(island, "cloud_small", new Vector3(2.6f, 3.2f, 2), .41f);
         }
 
         private void Layout()
@@ -118,7 +92,5 @@ namespace HexPuzzle
         {
             if (aspect != view.aspect || safeArea != Screen.safeArea) Layout();
         }
-
-        private void OnDestroy() => models?.Dispose();
     }
 }

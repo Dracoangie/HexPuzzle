@@ -47,6 +47,23 @@ designed for New Beginnings. Disable it for different district layouts. The gras
 wooden fences, flowers and shoreline adapt to the board independently of this option.
 All adjacent plots still share an edge for gameplay, including across the stream.
 
+## Edit the prefabs
+
+Open a prefab in `Assets/Prefabs` to edit it in Prefab Mode.
+
+- **House**, **Grove**, **Market** and **Windmill** are shared by the board and tray.
+  Edit the model child to change its scale or orientation. Keep its collider aligned
+  with the model so dragging works. The windmill's **Fan** reference and rotation
+  speed are on the Windmill component.
+- **HexPlot** holds the tile mesh, collider, input, fixed base and two placement
+  anchors. Move **Building anchor** for player buildings or **Clue anchor** for clues.
+- **Castle** and **Harbor** contain the scenery. The gate adjusts to the wall length.
+- **MenuIsland** is the separate village shown on the main menu. The Main Camera
+  in MainMenu references it through the **Village** field.
+
+To replace a board prefab, assign it in `Assets/Resources/IslandKit.asset`.
+Keep decorative prefabs free of colliders so they cannot intercept plot touches.
+
 ## Art
 
 The FBX models and shared texture in `Assets/Resources/KayKit` come from
@@ -54,9 +71,10 @@ The FBX models and shared texture in `Assets/Resources/KayKit` come from
 released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 Use Git LFS when cloning the repository to retrieve the models and texture.
 
-The scenes share two URP materials in `Assets/Resources`. Edit **Toon** to change
-the shadow tint and sunlight threshold, and **Outline** to change the ink and
-stroke width. Width is measured in pixels for a 540-pixel short screen edge.
+The ground uses **Toon** in `Assets/Resources`. The models use **Village** in
+`Assets/Prefabs/Materials`. Both expose shadow tint and sunlight threshold.
+Edit **Outline** in `Assets/Resources` to change the ink and stroke width.
+Width is measured in pixels for a 540-pixel short screen edge.
 The low-poly scenery uses 42% of that width to keep fine details visible.
 Keep each KayKit mesh to one submesh. `OutlineImporter` writes smooth outline
 directions into UV3 at import time, preserving flat normals for lighting.
@@ -66,11 +84,10 @@ outer walls into one mesh when it builds the island.
 ## Code
 
 - `HexBoard` generates axial coordinates and checks shared edges.
-- `CastleIsland` follows exposed hex edges to place the walls and sea gate.
-  `Harbor` builds the pier and sailing boat in front of that gate.
+- `CastleIsland` follows exposed hex edges to place the walls and harbor.
 - `CityLevel` stores the level. `CityPuzzle` tracks moves and validates the rules.
-- `HexBoardView` builds the scene and handles selection. `CityModels` creates the buildings,
-  `HexTileMesh` creates the shared tile, and `CityHud` displays the controls.
+- `HexBoardView` handles layout and selection. `PlotView` reuses building instances.
+  `CityModels` manages terrain materials and generated meshes. `CityHud` displays the controls.
 - `Editor/CityLevelEditor` checks solutions using the same rules as the game.
 
 Run the Edit Mode tests under **Window > General > Test Runner**.
