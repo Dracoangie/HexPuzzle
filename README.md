@@ -5,10 +5,11 @@ Choose **Play** to enter the town or **How to play** to review the rules.
 Open `Assets/Scenes/SampleScene.unity` directly to test the puzzle without the menu.
 
 Drag a building from the bottom tray onto a plot, or tap the two in either order.
-The tray offers House, Grove, Market and Castle. The game checks placements
+The tray offers House, Grove, Market and Windmill. The game checks placements
 when you release the building or finish tapping. Invalid moves leave the board unchanged.
+The castle, ramparts and harbor are scenery. Only the colored plots count toward the puzzle.
 
-Tap a plot to read its district's requirements. Drag an existing building to an empty
+Tap a plot to highlight its district and read the requirements. Drag an existing building to an empty
 plot in the same district to move it or back to the bottom tray to remove it.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
 Each game starts with three lives. An invalid placement or move costs one life.
@@ -28,7 +29,7 @@ After a win, **View town** reveals the finished town. Reopen the menu to replay 
 1. Duplicate `Assets/Levels/New Beginnings.asset` or choose **Assets > Create > Hex Puzzle > City Level**.
 2. Set the title. Add districts with names, distinct colors and requirements in **Needs**.
    The original level codes remain compatible. Use H for House, P for Grove, S for Market
-   and O for Castle. Repeat letters for duplicates.
+   and O for Windmill. Repeat letters for duplicates.
 3. Enter **Map** rows from top to bottom, left to right. Use 1 for the first district,
    2 for the second, through 9 and then A to Z. Keep each district connected.
    A five-row board has row lengths 3, 4, 5, 4, 3. Seven rows give 4, 5, 6, 7, 6, 5, 4.
@@ -39,7 +40,29 @@ After a win, **View town** reveals the finished town. Reopen the menu to replay 
 6. Assign the asset to **Main Camera > Hex Board View > Level** before pressing **Play**.
 
 For example, the first row of New Beginnings has map `112` and clues `P.O`.
-The grove and empty plot belong to Sunny Homes, and the castle belongs to Riverside.
+The grove and empty plot belong to Sunny Homes, and the windmill belongs to Riverside.
+
+Enable **Riverside** on a 19-plot level to use the paths, stream and footbridge
+designed for New Beginnings. Disable it for different district layouts. The grass,
+wooden fences, flowers and shoreline adapt to the board independently of this option.
+All adjacent plots still share an edge for gameplay, including across the stream.
+
+## Edit the prefabs
+
+Open a prefab in `Assets/Prefabs` to edit it in Prefab Mode.
+
+- **House**, **Grove**, **Market** and **Windmill** are shared by the board and tray.
+  Edit the model child to change its scale or orientation. Keep its collider aligned
+  with the model so dragging works. The windmill's **Fan** reference and rotation
+  speed are on the Windmill component.
+- **HexPlot** holds the tile mesh, collider, input, fixed base and two placement
+  anchors. Move **Building anchor** for player buildings or **Clue anchor** for clues.
+- **Castle** and **Harbor** contain the scenery. The gate adjusts to the wall length.
+- **MenuIsland** is the separate village shown on the main menu. The Main Camera
+  in MainMenu references it through the **Village** field.
+
+To replace a board prefab, assign it in `Assets/Resources/IslandKit.asset`.
+Keep decorative prefabs free of colliders so they cannot intercept plot touches.
 
 ## Art
 
@@ -48,12 +71,23 @@ The FBX models and shared texture in `Assets/Resources/KayKit` come from
 released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 Use Git LFS when cloning the repository to retrieve the models and texture.
 
+The ground uses **Toon** in `Assets/Resources`. The models use **Village** in
+`Assets/Prefabs/Materials`. Both expose shadow tint and sunlight threshold.
+Edit **Outline** in `Assets/Resources` to change the ink and stroke width.
+Width is measured in pixels for a 540-pixel short screen edge.
+The low-poly scenery uses 42% of that width to keep fine details visible.
+Keep each KayKit mesh to one submesh. `OutlineImporter` writes smooth outline
+directions into UV3 at import time, preserving flat normals for lighting.
+Keep **Read/Write** enabled on `wall_straight.fbx` so the game can combine the
+outer walls into one mesh when it builds the island.
+
 ## Code
 
 - `HexBoard` generates axial coordinates and checks shared edges.
+- `CastleIsland` follows exposed hex edges to place the walls and harbor.
 - `CityLevel` stores the level. `CityPuzzle` tracks moves and validates the rules.
-- `HexBoardView` builds the scene and handles selection. `CityModels` creates the buildings,
-  `HexTileMesh` creates the shared tile, and `CityHud` displays the controls.
+- `HexBoardView` handles layout and selection. `PlotView` reuses building instances.
+  `CityModels` manages terrain materials and generated meshes. `CityHud` displays the controls.
 - `Editor/CityLevelEditor` checks solutions using the same rules as the game.
 
 Run the Edit Mode tests under **Window > General > Test Runner**.

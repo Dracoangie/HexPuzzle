@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_Name: Toon
+  m_Shader: {fileID: 4800000, guid: 919b75207df14438ad44821b322bedc1, type: 3}
+  m_CustomRenderQueue: -1
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Threshold: 0.62
+    m_Colors:
+    - _Shade: {r: 0.67, g: 0.63, b: 0.77, a: 1}

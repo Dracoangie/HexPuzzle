@@ -265,7 +265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36208a0d867a4817836f5c64485d26fe, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  tileMaterial: {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  village: {fileID: 5915176036190519731, guid: 042a1f7f57e07fd4ebdd3ffcb7a50ae3, type: 3}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0

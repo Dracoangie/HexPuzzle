@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adf00f1d46554b47a9933bb9d0452e31, type: 3}
+  m_Name: IslandKit
+  m_EditorClassIdentifier: Assembly-CSharp::HexPuzzle.IslandKit
+  plot: {fileID: 5513980115895776072, guid: fe933641ca004b54c85479926ecc7fa1, type: 3}
+  house: {fileID: 7869949276324047914, guid: a21230c2be563b24cbfa3cec3a32d59e, type: 3}
+  grove: {fileID: 2377969149407735314, guid: 154d84d779386fa429a33b39d145f7fa, type: 3}
+  market: {fileID: 8551174045003393075, guid: 7b0956a95a576a84cb3dcff704c824ae, type: 3}
+  windmill: {fileID: 3679863869718660401, guid: fa38ba88b7501b34f928a8c054a3dba0, type: 3}
+  castle: {fileID: 3067972437336760442, guid: 8f39793822cda4b4793ebf09ff7e2324, type: 3}
+  harbor: {fileID: 7513200584036671201, guid: 5d8789afa3bc3d044bb1f56dbfb07ad6, type: 3}
+  wall: {fileID: -4423419886561025764, guid: 93952f829daee24438d0aade0e58d333, type: 3}
+  scenery: {fileID: 2100000, guid: 2c73e393152a33c49b22b2451e633b3b, type: 2}
+  outline: {fileID: 2100000, guid: a19b75207df14438ad44821b322bedc2, type: 2}

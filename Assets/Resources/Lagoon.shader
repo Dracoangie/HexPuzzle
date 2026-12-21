@@ -25,7 +25,7 @@ Shader "HexPuzzle/Lagoon"
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
-                half3 water = lerp(half3(.09,.53,.66), half3(.44,.86,.81), uv.y);
+                half3 water = lerp(half3(.095,.38,.54), half3(.34,.69,.76), uv.y);
                 // Stagger the short, sunlit ripples across the water.
                 float2 p = uv * _ScreenParams.xy / min(_ScreenParams.x, _ScreenParams.y) * float2(5, 12);
                 float2 cell = floor(p);
@@ -34,7 +34,7 @@ Shader "HexPuzzle/Lagoon"
                 d -= .28 * float2(sin(seed * 19 + _Time.y * .38), cos(seed * 27));
                 d.y *= .42;
                 half ripple = 1 - smoothstep(.008,.018,length(float2(max(0,abs(d.x)-.06*seed), d.y)));
-                return half4(water + ripple * (.04 + .22 * seed), 1);
+                return half4(water + ripple * (.03 + .13 * seed), 1);
             }
             ENDHLSL
         }
