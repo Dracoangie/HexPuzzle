@@ -114,6 +114,17 @@ namespace HexPuzzle
             lagoon.Fit(boardCamera);
             transform.position += transform.right * ((1 - 2 * viewport.center.x) * size * lastAspect);
             transform.position += transform.up * ((top + bottom) * .5f + (1 - 2 * viewport.center.y) * size);
+            RefreshMarkers();
+        }
+
+        private void RefreshMarkers()
+        {
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                Vector3 corner = tiles[i].transform.position + new Vector3(.54f, .4f, -.4f);
+                bool visible = Puzzle.Pending(i) && (dragging == null || dragging.PlotIndex != i);
+                hud.ShowPending(i, visible, boardCamera.WorldToViewportPoint(corner));
+            }
         }
 
         private void Update()
@@ -132,7 +143,7 @@ namespace HexPuzzle
                 else
                 {
                     selectedType = selectedType == source.Building ? CityPuzzle.Empty : source.Building;
-                    hud.Refresh(game, null, selectedType);
+                    hud.Refresh(game, selected, selectedType);
                 }
             }
             else if (selectedType != CityPuzzle.Empty) Build(index, selectedType);
@@ -141,13 +152,8 @@ namespace HexPuzzle
                 int next = selected == index ? -1 : index;
                 ResetSelection();
                 selected = next;
-                if (selected >= 0)
-                {
-                    var area = Puzzle.DistrictAt(index);
-                    HighlightDistrict(index, true);
-                    hud.Refresh(game, area, selectedType);
-                }
-                else hud.Refresh(game, null, selectedType);
+                if (selected >= 0) HighlightDistrict(index, true);
+                hud.Refresh(game, selected, selectedType);
             }
         }
 
@@ -161,7 +167,8 @@ namespace HexPuzzle
         private void ClearSelection(string message = null, bool mistake = false)
         {
             ResetSelection();
-            hud.Refresh(game, null, selectedType, message, mistake);
+            RefreshMarkers();
+            hud.Refresh(game, selected, selectedType, message, mistake);
         }
 
         public void BeginDrag(BuildingInput source, PointerEventData data)
@@ -175,7 +182,9 @@ namespace HexPuzzle
             bool moving = from >= 0;
             if (moving) tiles[from].Occupant.SetActive(false);
             ClearSelection();
-            hud.BeginPreview(moving ? Puzzle.At(from) : source.Building);
+            char type = moving ? Puzzle.At(from) : source.Building;
+            hud.Refresh(game, -1, type);
+            hud.BeginPreview(type);
             PreviewDrag(source, data);
         }
 
@@ -199,14 +208,14 @@ namespace HexPuzzle
                 ClearSelection();
             else if (from < 0)
                 Build(target, source.Building);
-            else if (game.TryMove(from, target))
+            else if (game.TryMove(from, target, out string message))
             {
                 // Each plot reuses its inactive building instances.
                 UpdateBuilding(from);
                 UpdateBuilding(target);
                 ClearSelection();
             }
-            else ClearSelection("Invalid move", true);
+            else ClearSelection(message, true);
         }
 
         private void StopDrag()

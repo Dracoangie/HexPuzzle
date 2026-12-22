@@ -35,9 +35,9 @@ namespace HexPuzzle
             help = Panel(canvas.transform, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1).rectTransform;
             guide = Card(help, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
             Label(guide, "How to play", Ink, .05f, .82f, .9f, .13f, 31);
-            Label(guide, "Tap a plot to see what its district needs. Drag a building from the tray to place it.", Ink, .08f, .59f, .84f, .2f, 18);
-            Label(guide, "Matching buildings cannot touch, even across a border. Three mistakes end the game.", Ink, .08f, .385f, .84f, .2f, 18);
-            Label(guide, "Move buildings within a district or drag them back to the tray. Round bases are fixed.", Ink, .08f, .18f, .84f, .2f, 18);
+            Label(guide, "Tap a plot for district goals. Drag buildings from the tray, within a district or back to the tray.", Ink, .08f, .59f, .84f, .2f, 18);
+            Label(guide, "Matching buildings cannot touch. Neighbors count across borders. Round bases are fixed.", Ink, .08f, .385f, .84f, .2f, 18);
+            Label(guide, "Tap a building to see which neighbors it needs. A yellow ? means it still needs help. Three mistakes end the game.", Ink, .08f, .18f, .84f, .2f, 18);
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);
             Layout();

@@ -12,6 +12,7 @@ namespace HexPuzzle
         public bool Complete => Filled == Cells.Length;
 
         private readonly District[] districts;
+        private readonly int[][] neighbors;
         private readonly string clues;
         private readonly char[] plots;
 
@@ -31,6 +32,8 @@ namespace HexPuzzle
             }
 
             Cells = HexBoard.Create(radius).ToArray();
+            neighbors = Cells.Select(cell => Enumerable.Range(0, Cells.Length)
+                .Where(i => cell.IsNeighbor(Cells[i])).ToArray()).ToArray();
             districts = string.Concat(level.map).Select(id =>
             {
                 int index = "123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".IndexOf(id);
@@ -51,8 +54,9 @@ namespace HexPuzzle
             for (int i = 0; i < plots.Length; i++)
             {
                 if (!IsFixed(i)) continue;
-                if (Conflict(i, clues[i]) != null)
-                    throw new ArgumentException($"Invalid clue at plot {i + 1}.");
+                string error = Conflict(i, clues[i]);
+                if (error != null)
+                    throw new ArgumentException($"Invalid clue at plot {i + 1}. {error}");
                 plots[i] = clues[i];
                 Filled++;
             }
@@ -75,29 +79,75 @@ namespace HexPuzzle
             return !IsFixed(index) && plots[index] != building && Conflict(index, building) == null;
         }
 
-        public bool CanMove(int from, int to)
-        {
-            if (from < 0 || from >= plots.Length || to < 0 || to >= plots.Length) return false;
-            if (IsFixed(from) || plots[from] == Empty || plots[to] != Empty) return false;
+        public bool CanMove(int from, int to) => MoveConflict(from, to) == null;
 
-            // Moving within a district preserves its quotas. The old plot will be empty.
-            return districts[from] == districts[to] && !HasMatchingNeighbor(to, plots[from], from);
+        private string MoveConflict(int from, int to)
+        {
+            if (from < 0 || from >= plots.Length || to < 0 || to >= plots.Length) return "Invalid move.";
+            if (IsFixed(from) || plots[from] == Empty || plots[to] != Empty) return "Move to an empty plot.";
+            if (districts[from] != districts[to]) return "Stay in the same district.";
+
+            // Removing a building always frees a slot for its neighbors.
+            char building = plots[from];
+            plots[from] = Empty;
+            string error = Conflict(to, building);
+            plots[from] = building;
+            return error;
         }
 
-        public bool TryMove(int from, int to)
+        public bool TryMove(int from, int to) => TryMove(from, to, out _);
+
+        public bool TryMove(int from, int to, out string message)
         {
-            if (!CanMove(from, to)) return false;
+            message = MoveConflict(from, to);
+            if (message != null) return false;
             plots[to] = plots[from];
             plots[from] = Empty;
             return true;
         }
 
-        private bool HasMatchingNeighbor(int index, char building, int ignore = -1)
+        public static string Requirement(char building) => building switch
         {
-            for (int i = 0; i < plots.Length; i++)
-                if (i != ignore && plots[i] == building && Cells[index].IsNeighbor(Cells[i]))
-                    return true;
-            return false;
+            'H' => "House needs a neighboring Grove.",
+            'P' => "Grove needs two different neighboring types.",
+            'S' => "Market needs a neighboring House.",
+            'O' => "Windmill needs a House and a Grove next to it.",
+            _ => null
+        };
+
+        public bool Pending(int index) => MissingNeighbors(index, out _) > 0;
+
+        private int MissingNeighbors(int index, out int spaces)
+        {
+            spaces = 0;
+            bool house = false, grove = false, market = false, windmill = false;
+            foreach (int i in neighbors[index])
+            {
+                switch (plots[i])
+                {
+                    case Empty: spaces++; break;
+                    case 'H': house = true; break;
+                    case 'P': grove = true; break;
+                    case 'S': market = true; break;
+                    case 'O': windmill = true; break;
+                }
+            }
+
+            int types = (house ? 1 : 0) + (market ? 1 : 0) + (windmill ? 1 : 0);
+            return plots[index] switch
+            {
+                'H' => grove ? 0 : 1,
+                'P' => Math.Max(0, 2 - types),
+                'S' => house ? 0 : 1,
+                'O' => (house ? 0 : 1) + (grove ? 0 : 1),
+                _ => 0
+            };
+        }
+
+        private string BlockedRequirement(int index)
+        {
+            int missing = MissingNeighbors(index, out int spaces);
+            return missing > spaces ? Requirement(plots[index]) : null;
         }
 
         private string Conflict(int index, char building)
@@ -108,8 +158,17 @@ namespace HexPuzzle
             if (Count(district, building) >= district.needs.Count(c => c == building))
                 return "District quota already met.";
 
-            if (HasMatchingNeighbor(index, building)) return "Matching buildings cannot touch.";
-            return null;
+            foreach (int i in neighbors[index])
+                if (plots[i] == building) return "Matching buildings cannot touch.";
+
+            // Preview the change so replacements and moves use the same local checks.
+            char previous = plots[index];
+            plots[index] = building;
+            string error = BlockedRequirement(index);
+            foreach (int i in neighbors[index])
+                error ??= BlockedRequirement(i);
+            plots[index] = previous;
+            return error;
         }
 
         public bool TryPlace(int index, char building, out string message)

@@ -23,6 +23,7 @@ namespace HexPuzzle
         private readonly RawImage ghost;
         private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
         private readonly Dictionary<District, string> goals = new();
+        private readonly RectTransform[] markers;
         private static readonly string[] Names = { "House", "Grove", "Market", "Windmill" };
 
         public CityHud(CityLevel level, CityModels buildings, HexBoardView board, Action reset,
@@ -35,6 +36,7 @@ namespace HexPuzzle
             };
             RestorePreviews(buildings);
             root = CreateCanvas("City HUD");
+            markers = new RectTransform[string.Concat(level.map).Length];
             safe = Box(root.transform, "Safe area", 0, 0, 1, 1);
             header = Box(safe, "Header", 0, 0, 1, 1);
             var title = Card(header, Paper, 0, 0, .8f, 1, 24).transform;
@@ -81,6 +83,24 @@ namespace HexPuzzle
 
         public void OpenMenu(CityGame game) => menu.Open(game);
 
+        public void ShowPending(int index, bool pending, Vector3 position)
+        {
+            if (markers[index] == null)
+            {
+                if (!pending) return;
+                var badge = Card(root.transform, Honey, 0, 0, 0, 0, 9, 2);
+                badge.name = "Pending neighbor";
+                badge.raycastTarget = false;
+                var rect = badge.rectTransform;
+                rect.SetAsFirstSibling();
+                rect.sizeDelta = Vector2.one * 18;
+                Label(rect, "?", Ink, 0, 0, 1, 1, 14);
+                markers[index] = rect;
+            }
+            markers[index].gameObject.SetActive(pending);
+            markers[index].anchorMin = markers[index].anchorMax = position;
+        }
+
         private static string Describe(District area)
         {
             var types = new List<string>();
@@ -125,7 +145,7 @@ namespace HexPuzzle
                 .95f * bounds.width, (top - bottom) * bounds.height);
         }
 
-        public void Refresh(CityGame game, District area, char choice, string message = null, bool mistake = false)
+        public void Refresh(CityGame game, int plot, char choice, string message = null, bool mistake = false)
         {
             var puzzle = game.Puzzle;
             for (int i = 0; i < hearts.Length; i++)
@@ -135,9 +155,19 @@ namespace HexPuzzle
             for (int i = 0; i < choices.Length; i++)
                 choices[i].color = CityPuzzle.Buildings[i] == choice ? Mint : tints[i];
 
-            bubble.gameObject.SetActive(!game.Finished && (mistake || area != null));
+            string details = CityPuzzle.Requirement(choice) ?? "";
+            if (plot >= 0)
+            {
+                details = goals[puzzle.DistrictAt(plot)];
+                if (puzzle.At(plot) != CityPuzzle.Empty)
+                {
+                    string status = puzzle.Pending(plot) ? "Pending" : "Met";
+                    details += $"\n{status} · {CityPuzzle.Requirement(puzzle.At(plot))}";
+                }
+            }
+            bubble.gameObject.SetActive(!game.Finished && (mistake || details.Length > 0));
             hint.color = mistake ? new Color32(177, 52, 72, 255) : Ink;
-            hint.text = mistake ? message : area != null ? goals[area] : "";
+            hint.text = mistake ? message : details;
             if (game.Finished) menu.Open(game, message);
         }
 

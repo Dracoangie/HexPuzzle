@@ -24,10 +24,13 @@ namespace HexPuzzle
             return false;
         }
 
-        public bool TryMove(int from, int to)
+        public bool TryMove(int from, int to) => TryMove(from, to, out _);
+
+        public bool TryMove(int from, int to, out string message)
         {
+            message = null;
             if (Finished || to < 0 || from == to) return false;
-            if (Puzzle.TryMove(from, to)) return true;
+            if (Puzzle.TryMove(from, to, out message)) return true;
 
             Lives--;
             return false;

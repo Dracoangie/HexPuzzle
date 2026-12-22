@@ -18,7 +18,22 @@ to the tray costs nothing. The third mistake ends the game. **Try again** and
 **Restart** restore the starting layout and all three lives.
 
 Matching buildings cannot share an edge, even across a border.
-The game checks local rules as you build. You can revise a legal move if it leads to a dead end.
+Each building also needs neighbors that share an edge. Neighbors in other districts count.
+
+| Building | Required neighbors |
+| --- | --- |
+| House | At least one Grove |
+| Grove | At least two different building types |
+| Market | At least one House |
+| Windmill | At least one House and one Grove |
+
+Tap a building in the tray to read its rule. A yellow **?** marks a building that still
+needs neighbors, including fixed clues. Tap its plot to check both the rule and district goals.
+The marker disappears as soon as the requirement is met.
+
+Pending requirements cost no lives. A move that leaves too few adjacent spaces to
+meet a requirement costs one life and leaves the board unchanged. The game checks
+local space, so a legal move can still lead to a dead end. You can revise it later.
 
 Open the top-right menu to adjust **Tilt** between 30 and 80 degrees, restart or return home.
 Set the starting angle in **Main Camera > Hex Board View > Tilt**. The default is 55 degrees.
