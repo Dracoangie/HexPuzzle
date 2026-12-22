@@ -19,8 +19,19 @@ namespace HexPuzzle
             return ghost;
         }
 
+        public static RenderTexture CreateStrip(IslandKit kit)
+        {
+            var strip = new RenderTexture(128 * CityPuzzle.Buildings.Length, 128, 24, RenderTextureFormat.ARGB32)
+            {
+                name = "Building previews",
+                antiAliasing = 2
+            };
+            Render(kit, strip);
+            return strip;
+        }
+
         // Share one preview strip. Refill it if the mobile graphics context is lost.
-        public static void Render(CityModels models, RenderTexture strip)
+        public static void Render(IslandKit kit, RenderTexture strip)
         {
             int count = CityPuzzle.Buildings.Length;
             var studio = new GameObject("Preview studio").transform;
@@ -41,9 +52,9 @@ namespace HexPuzzle
 
             for (int i = 0; i < count; i++)
             {
-                var model = Object.Instantiate(models.Kit.Building(CityPuzzle.Buildings[i]), studio, false).transform;
+                var model = Object.Instantiate(kit.Building(CityPuzzle.Buildings[i]), studio, false).transform;
                 float x = (2 * i + 1 - count) * camera.orthographicSize;
-                model.localPosition = new Vector3(x, models.Kit.plot.anchor.localPosition.y, 0);
+                model.localPosition = new Vector3(x, kit.plot.anchor.localPosition.y, 0);
                 model.localRotation = Quaternion.Euler(0, -4, 0);
             }
 

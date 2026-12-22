@@ -40,8 +40,10 @@ Each building also needs neighbors that share an edge. Neighbors in other distri
 | Market | At least one House |
 | Windmill | At least one House and one Grove |
 
-Tap a building in the tray to read its rule. A yellow **?** marks a building that still
-needs neighbors, including fixed clues. Tap its plot to check both the rule and district goals.
+Tap a building in the tray to see its required neighbor icons. A yellow **?** marks a
+building that still needs neighbors, including fixed clues. Tap its plot or drag a building
+over a plot to see which neighbor icons turn green. A Grove accepts **Any 2** of the
+three types shown. Multiple neighbors of the same type count only once.
 The marker disappears as soon as the requirement is met.
 
 Pending requirements cost no lives. A move that leaves too few adjacent spaces to

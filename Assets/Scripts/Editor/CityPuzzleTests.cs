@@ -65,9 +65,11 @@ namespace HexPuzzle.Tests
             var puzzle = NewGame();
             Assert.IsTrue(puzzle.TryPlace(1, 'H', out _));
             Assert.IsTrue(puzzle.Pending(2));
-            StringAssert.Contains("Grove", puzzle.NeighborHint(2));
+            Assert.IsTrue(puzzle.HasNeighbor(2, 'H'));
+            Assert.IsFalse(puzzle.HasNeighbor(2, 'P'));
             Assert.AreNotSame(puzzle.DistrictAt(1), puzzle.DistrictAt(2));
             Assert.IsTrue(puzzle.TryPlace(5, 'P', out _));
+            Assert.IsTrue(puzzle.HasNeighbor(2, 'P'));
             Assert.IsFalse(puzzle.Pending(2));
         }
 

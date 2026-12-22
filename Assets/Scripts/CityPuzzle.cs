@@ -123,45 +123,35 @@ namespace HexPuzzle
             _ => null
         };
 
-        public bool Pending(int index) => MissingNeighbors(index, out _) > 0;
-
-        public string NeighborHint(int index)
+        // The HUD and the solver use the same set of qualifying neighbor types.
+        public static (string types, int required) NeighborRule(char building) => building switch
         {
-            int missing = MissingNeighbors(index, out _);
-            if (missing == 0) return "All neighbor needs met";
-            if (plots[index] == 'P')
-                return missing == 2 ? "Needs 2 different neighbor types" : "Needs 1 more type of neighbor";
-            if (missing == 2) return "Needs a House and a Grove nearby";
-            bool needsGrove = plots[index] == 'H' ||
-                (plots[index] == 'O' && neighbors[index].Any(i => plots[i] == 'H'));
-            return needsGrove ? "Needs a Grove next door" : "Needs a House next door";
+            'H' => ("P", 1),
+            'P' => ("HSO", 2),
+            'S' => ("H", 1),
+            'O' => ("HP", 2),
+            _ => ("", 0)
+        };
+
+        public bool HasNeighbor(int index, char type)
+        {
+            foreach (int i in neighbors[index])
+                if (plots[i] == type) return true;
+            return false;
         }
+
+        public bool Pending(int index) => MissingNeighbors(index, out _) > 0;
 
         private int MissingNeighbors(int index, out int spaces)
         {
             spaces = 0;
-            bool house = false, grove = false, market = false, windmill = false;
             foreach (int i in neighbors[index])
-            {
-                switch (plots[i])
-                {
-                    case Empty: spaces++; break;
-                    case 'H': house = true; break;
-                    case 'P': grove = true; break;
-                    case 'S': market = true; break;
-                    case 'O': windmill = true; break;
-                }
-            }
+                if (plots[i] == Empty) spaces++;
 
-            int types = (house ? 1 : 0) + (market ? 1 : 0) + (windmill ? 1 : 0);
-            return plots[index] switch
-            {
-                'H' => grove ? 0 : 1,
-                'P' => Math.Max(0, 2 - types),
-                'S' => house ? 0 : 1,
-                'O' => (house ? 0 : 1) + (grove ? 0 : 1),
-                _ => 0
-            };
+            var (types, required) = NeighborRule(plots[index]);
+            foreach (char type in types)
+                if (HasNeighbor(index, type)) required--;
+            return Math.Max(0, required);
         }
 
         private string BlockedRequirement(int index)

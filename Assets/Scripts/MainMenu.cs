@@ -10,6 +10,7 @@ namespace HexPuzzle
     {
         [SerializeField] private GameObject village = null;
         private Camera view;
+        private RenderTexture previews;
         private Lagoon lagoon;
         private RectTransform safe, logo, actions, help, guide;
         private float aspect;
@@ -29,7 +30,7 @@ namespace HexPuzzle
             actions = Box(safe, "Actions", 0, 0, 1, 1);
             MenuButton(actions, "Play", Honey, () => SceneManager.LoadScene("SampleScene"),
                 .05f, .54f, .9f, .44f, 34);
-            MenuButton(actions, "How to play", Paper, () => help.gameObject.SetActive(true),
+            MenuButton(actions, "How to play", Paper, ShowHelp,
                 .15f, .05f, .7f, .35f, 21);
 
             help = Panel(canvas.transform, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1).rectTransform;
@@ -37,21 +38,37 @@ namespace HexPuzzle
             Label(guide, "How to play", Ink, .05f, .86f, .9f, .11f, 30);
             Label(guide, "Tap a plot. Drag in a building marked Needed. No repeats in a district. Round bases are fixed.", Ink, .07f, .72f, .86f, .14f, 17);
             Label(guide, "Blue plots are neighbors, even across borders. Matching buildings cannot touch.", Ink, .07f, .59f, .86f, .13f, 17);
-            RuleRow(.51f, "House", "Next to a Grove");
-            RuleRow(.43f, "Grove", "Next to two different types");
-            RuleRow(.35f, "Market", "Next to a House");
-            RuleRow(.27f, "Windmill", "Next to a House and a Grove");
-            Label(guide, "Tap a building marked ? to see what it needs. A red flash costs one heart.", Ink, .07f, .17f, .86f, .095f, 15);
+            Label(guide, "Tap a building to see its neighbors. Green means present. A red flash costs one heart.", Ink, .07f, .17f, .86f, .095f, 15);
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);
             Layout();
         }
 
-        private void RuleRow(float y, string building, string rule)
+        private void ShowHelp()
+        {
+            if (previews == null)
+            {
+                previews = BuildingPreviews.CreateStrip(Resources.Load<IslandKit>("IslandKit"));
+                RuleRow(.51f, 'H', "House");
+                RuleRow(.43f, 'P', "Grove");
+                RuleRow(.35f, 'S', "Market");
+                RuleRow(.27f, 'O', "Windmill");
+            }
+            else if (!previews.IsCreated())
+                BuildingPreviews.Render(Resources.Load<IslandKit>("IslandKit"), previews);
+            help.gameObject.SetActive(true);
+        }
+
+        private void RuleRow(float y, char type, string name)
         {
             var tag = Card(guide, Honey, .07f, y, .26f, .068f, 10, 0);
-            Label(tag.transform, building, Ink, .04f, 0, .92f, 1, 16);
-            Label(guide, rule, Ink, .36f, y, .6f, .068f, 16, TextAnchor.MiddleLeft);
+            Label(tag.transform, name, Ink, .04f, 0, .92f, 1, 16);
+            NeighborIcons(Box(guide, name + " neighbors", .36f, y, .56f, .068f), previews, type);
+        }
+
+        private void OnDestroy()
+        {
+            if (previews != null) Destroy(previews);
         }
 
         private void Title(string text, Color color, float x, float y, float w, float h, float angle)

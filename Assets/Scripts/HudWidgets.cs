@@ -137,6 +137,27 @@ namespace HexPuzzle
             return button;
         }
 
+        public static Image[] NeighborIcons(RectTransform row, RenderTexture strip, char building)
+        {
+            var (types, required) = CityPuzzle.NeighborRule(building);
+            bool alternatives = required < types.Length;
+            float start = alternatives ? .25f : 0f;
+            if (alternatives) Label(row, $"Any {required}", Ink, 0, 0, start, 1, 15);
+            float width = Mathf.Min(.36f, (1 - start) / types.Length);
+            start += (1 - start - types.Length * width) / 2;
+            var icons = new Image[types.Length];
+            for (int i = 0; i < types.Length; i++)
+            {
+                var icon = Card(row, new Color32(237, 228, 205, 255),
+                    start + width * i + .012f, 0, width - .024f, 1, 10, 0);
+                icon.name = $"Neighbor {types[i]}";
+                icon.raycastTarget = false;
+                Model(icon.transform, strip, types[i]);
+                icons[i] = icon;
+            }
+            return icons;
+        }
+
         public static RawImage Model(Transform parent, RenderTexture strip, char type)
         {
             var rect = Box(parent, "Model", 0, 0, 1, 1);
