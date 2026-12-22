@@ -1,8 +1,17 @@
 # HexPuzzle
 
 Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.7f1 and press **Play**.
-Choose **Play** to enter the town or **How to play** to review the rules.
-Open `Assets/Scenes/SampleScene.unity` directly to test the puzzle without the menu.
+Choose **Play** to pick a level or **How to play** to review the rules.
+All three levels are available from the start. Use **Main menu** and then **Play**
+to switch levels. Restarting keeps the selected level.
+
+| Level | Plots | Districts | Fixed buildings |
+| --- | ---: | ---: | ---: |
+| New Beginnings | 19 | 5 | 4 |
+| Amber Fields | 19 | 5 | 3 |
+| Crown Heights | 37 | 10 | 8 |
+
+Open `Assets/Scenes/SampleScene.unity` directly to test the level assigned in the Inspector.
 
 Drag a building from the bottom tray onto a plot to place it. Taps only inspect
 plots and building requirements, in either order.
@@ -72,7 +81,9 @@ After a win, **View town** reveals the finished town. Reopen the menu to replay 
    for each fixed plot. Include fixed buildings in the district requirements.
 5. Press **Check solutions** in the Inspector. Adjust the clues or requirements until exactly
    one solution remains. The search stops at a second solution or after 100,000 search steps.
-6. Assign the asset to **Main Camera > Hex Board View > Level** before pressing **Play**.
+6. In MainMenu, add the asset to **Main Camera > Main Menu > Levels**.
+   The list order determines the level numbers. For direct testing in SampleScene,
+   set **Main Camera > Hex Board View > Level**.
 
 For example, the first row of New Beginnings has map `112` and clues `P.O`.
 The grove and empty plot belong to Sunny Homes, and the windmill belongs to Riverside.

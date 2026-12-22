@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using static HexPuzzle.HudWidgets;
 
@@ -9,10 +8,11 @@ namespace HexPuzzle
     public class MainMenu : MonoBehaviour
     {
         [SerializeField] private GameObject village = null;
+        [SerializeField] private CityLevel[] levels;
         private Camera view;
         private RenderTexture previews;
         private Lagoon lagoon;
-        private RectTransform safe, logo, actions, help, guide;
+        private RectTransform safe, logo, actions, help, guide, selector;
         private float aspect;
         private Rect safeArea;
 
@@ -28,11 +28,12 @@ namespace HexPuzzle
             Title("HEX", Honey, .14f, .45f, .72f, .55f);
             Title("PUZZLE", Paper, 0, 0, 1, .52f);
             actions = Box(safe, "Actions", 0, 0, 1, 1);
-            MenuButton(actions, "Play", Honey, () => SceneManager.LoadScene("SampleScene"),
+            MenuButton(actions, "Play", Honey, () => selector.parent.gameObject.SetActive(true),
                 .05f, .54f, .9f, .44f, 34);
             MenuButton(actions, "How to play", Paper, ShowHelp,
                 .15f, .05f, .7f, .35f, 21);
 
+            CreateLevelMenu(canvas.transform);
             help = Panel(canvas.transform, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1).rectTransform;
             guide = Card(help, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
             Label(guide, "How to play", Ink, .05f, .86f, .9f, .11f, 30);
@@ -42,6 +43,30 @@ namespace HexPuzzle
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);
             Layout();
+        }
+
+        private void CreateLevelMenu(Transform root)
+        {
+            var overlay = Panel(root, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1);
+            overlay.name = "Level menu";
+            selector = Card(overlay.transform, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
+            Label(selector, "Choose a level", Ink, .05f, .81f, .9f, .15f, 30);
+            float step = .6f / levels.Length;
+            for (int i = 0; i < levels.Length; i++)
+            {
+                var level = levels[i];
+                var row = Card(selector, Mint, .07f, .8f - (i + 1) * step, .86f, step * .87f, 20, 5);
+                row.name = level.title;
+                Clickable(row, () => HexBoardView.LoadLevel(level));
+                var badge = Card(row.transform, Honey, .035f, .16f, .14f, .68f, 12, 0);
+                Label(badge.transform, (i + 1).ToString(), Ink, 0, 0, 1, 1, 24);
+                Label(row.transform, level.title, Ink, .22f, .45f, .74f, .47f, 21, TextAnchor.MiddleLeft);
+                int plots = string.Concat(level.map).Length;
+                Label(row.transform, $"{plots} plots  ·  {level.districts.Length} districts", Ink,
+                    .22f, .09f, .74f, .34f, 14, TextAnchor.MiddleLeft);
+            }
+            MenuButton(selector, "Back", Honey, () => overlay.gameObject.SetActive(false), .26f, .045f, .48f, .115f);
+            overlay.gameObject.SetActive(false);
         }
 
         private void ShowHelp()
@@ -104,6 +129,7 @@ namespace HexPuzzle
             float w = Mathf.Min(.9f, .92f / ratio) * bounds.width;
             float h = Mathf.Min(.9f, ratio * .99f) * bounds.height;
             Place(guide, bounds.center.x - w / 2, bounds.center.y - h / 2, w, h);
+            Place(selector, bounds.center.x - w * .46f, bounds.center.y - h * .45f, w * .92f, h * .9f);
 
             float size = Mathf.Max(3.55f / (ratio * (wide ? .5f : .94f)), 3.12f / (wide ? .85f : .48f)) / bounds.height;
             view.orthographicSize = size;

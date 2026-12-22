@@ -266,6 +266,10 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   village: {fileID: 5915176036190519731, guid: 042a1f7f57e07fd4ebdd3ffcb7a50ae3, type: 3}
+  levels:
+  - {fileID: 11400000, guid: 6cc129e4aa0740878c109f6372969d07, type: 2}
+  - {fileID: 11400000, guid: db2b37369aae41759685ad6457733455, type: 2}
+  - {fileID: 11400000, guid: b19bacb12bb440e78214e95ac2940f24, type: 2}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0

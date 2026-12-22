@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 namespace HexPuzzle
 {
@@ -33,8 +34,19 @@ namespace HexPuzzle
         private Rect viewport;
         private float lastAspect;
 
+        private static CityLevel pendingLevel;
+
+        public static void LoadLevel(CityLevel selectedLevel)
+        {
+            pendingLevel = selectedLevel;
+            SceneManager.LoadScene("SampleScene");
+        }
+
         private void Start()
         {
+            // Opening the scene directly uses the level assigned in the Inspector.
+            if (pendingLevel != null) level = pendingLevel;
+            pendingLevel = null;
             boardCamera = GetComponent<Camera>();
             lagoon = gameObject.AddComponent<Lagoon>();
             if (!TryGetComponent<PhysicsRaycaster>(out _))

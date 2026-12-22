@@ -227,12 +227,15 @@ namespace HexPuzzle.Tests
             Assert.AreEqual(3, game.Lives);
         }
 
-        [Test]
-        public void NewBeginningsHasOneSolution()
+        [TestCase("New Beginnings", 19, 4)]
+        [TestCase("Amber Fields", 19, 3)]
+        [TestCase("Crown Heights", 37, 8)]
+        public void LevelHasOneSolution(string title, int plots, int clues)
         {
-            var puzzle = NewGame();
-            Assert.AreEqual(19, puzzle.Cells.Length);
-            Assert.AreEqual(4, puzzle.Filled);
+            var level = AssetDatabase.LoadAssetAtPath<CityLevel>($"Assets/Levels/{title}.asset");
+            var puzzle = new CityPuzzle(level);
+            Assert.AreEqual(plots, puzzle.Cells.Length);
+            Assert.AreEqual(clues, puzzle.Filled);
             Assert.AreEqual(1, CityLevelEditor.CountSolutions(puzzle));
         }
 

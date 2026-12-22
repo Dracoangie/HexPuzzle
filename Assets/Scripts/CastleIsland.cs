@@ -25,8 +25,10 @@ namespace HexPuzzle
                 models.PaintTile(lawn.GetComponent<MeshRenderer>(), new Color32(182, 199, 83, 255));
             }
 
-            for (int i = 0; i < 4; i++) Lawn(i - 1.5f, front);
-            for (int i = -1; i <= 1; i++) Lawn(i, front + 1.5f);
+            // Continue the alternating half-column offset of the playable rows.
+            int width = 4 + radius % 2;
+            for (int i = 0; i < width; i++) Lawn(i - (width - 1) * .5f, front);
+            for (int i = 0; i < width - 1; i++) Lawn(i - (width - 2) * .5f, front + 1.5f);
             Enclose(models, terrace, coast, back, meadow);
             models.AddMeadow(terrace, meadow);
             var castle = Object.Instantiate(models.Kit.castle, terrace, false);
