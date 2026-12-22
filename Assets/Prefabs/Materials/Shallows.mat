@@ -35,6 +35,7 @@ Material:
     m_Floats:
     - _Cull: 2
     - _Threshold: 0.62
+    - _Tide: 1
     - _TrailScale: 0
     m_Colors:
     - _BaseColor: {r: 0.44313723, g: 0.78039217, b: 0.7921569, a: 1}

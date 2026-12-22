@@ -25,8 +25,8 @@ namespace HexPuzzle
             var canvas = CreateCanvas("Main menu");
             safe = Box(canvas.transform, "Safe area", 0, 0, 1, 1);
             logo = Box(safe, "Title", 0, 0, 1, 1);
-            Title("Hex", Honey, .14f, .43f, .72f, .61f, 6);
-            Title("Puzzle", Paper, 0, 0, 1, .61f, -3);
+            Title("HEX", Honey, .14f, .45f, .72f, .55f);
+            Title("PUZZLE", Paper, 0, 0, 1, .52f);
             actions = Box(safe, "Actions", 0, 0, 1, 1);
             MenuButton(actions, "Play", Honey, () => SceneManager.LoadScene("SampleScene"),
                 .05f, .54f, .9f, .44f, 34);
@@ -71,11 +71,10 @@ namespace HexPuzzle
             if (previews != null) Destroy(previews);
         }
 
-        private void Title(string text, Color color, float x, float y, float w, float h, float angle)
+        private void Title(string text, Color color, float x, float y, float w, float h)
         {
             var word = Label(logo, text, color, x, y, w, h, 108);
             word.horizontalOverflow = HorizontalWrapMode.Wrap;
-            word.transform.localRotation = Quaternion.Euler(0, 0, angle);
             var outline = word.gameObject.AddComponent<Outline>();
             outline.effectColor = Ink;
             outline.effectDistance = new Vector2(3, -3);

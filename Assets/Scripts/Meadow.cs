@@ -62,6 +62,9 @@ namespace HexPuzzle
             var normalB = (end - b).normalized;
             var sand = Paint(225, 194, 136);
             var shallows = Paint(112, 203, 202);
+            // Vertex alpha controls how firmly the shoreline is anchored to the sand.
+            var outerWater = shallows;
+            outerWater.a = 0;
             var foam = Paint(190, 233, 213);
             Vector3 lastBase = default, lastSand = default, lastFoam = default, lastSea = default;
             for (int i = 0; i <= 4; i++)
@@ -79,6 +82,8 @@ namespace HexPuzzle
                     Face(sand, lastBase, lastSand, beach, land);
                     Face(foam, lastSand, lastFoam, wave, beach);
                     Face(shallows, lastFoam, lastSea, water, wave);
+                    colors[colors.Count - 3] = outerWater;
+                    colors[colors.Count - 2] = outerWater;
                 }
                 if (i == 2 && noise > .52f && (p.z > 0 || Mathf.Abs(p.x) > 1.6f))
                 {

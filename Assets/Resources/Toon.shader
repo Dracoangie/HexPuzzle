@@ -11,6 +11,7 @@ Shader "HexPuzzle/Toon"
         [HideInInspector] _TrailScale("Trail scale", Float) = 0
         [HideInInspector] _ErrorFlash("Error flash", Float) = 0
         [HideInInspector] _Preview("Placement preview", Float) = 0
+        [HideInInspector] _Tide("Shallow water motion", Float) = 0
     }
     SubShader
     {
@@ -37,6 +38,7 @@ Shader "HexPuzzle/Toon"
                 float _TrailScale;
                 half _ErrorFlash;
                 half _Preview;
+                half _Tide;
             CBUFFER_END
 
             struct Varyings
@@ -56,6 +58,17 @@ Shader "HexPuzzle/Toon"
             Varyings Vert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, half4 pigment : COLOR)
             {
                 Varyings output;
+                float tide = _Tide;
+                #if defined(_LANDSCAPE)
+                    tide = 1 - pigment.a;
+                #endif
+                if (tide > 0)
+                {
+                    float phase = _Time.y * 1.65 + dot(position.xz, float2(1.1, .8));
+                    float wave = tide * sin(phase);
+                    position.xz += position.xz / max(length(position.xz), .01) * (.065 * wave);
+                    position.y += .025 * wave;
+                }
                 output.world = TransformObjectToWorld(position);
                 output.position = TransformWorldToHClip(output.world);
                 output.normal = TransformObjectToWorldNormal(normal);

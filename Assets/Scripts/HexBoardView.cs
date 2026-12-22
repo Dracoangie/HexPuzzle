@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -21,6 +22,7 @@ namespace HexPuzzle
         private MeshRenderer[] castle;
         private PlotView[] tiles;
         private int selected = -1;
+        private bool swapping;
         private BuildingInput dragging;
         private readonly Dictionary<char, GameObject> previews = new();
         private GameObject preview, swapPreview;
@@ -133,7 +135,7 @@ namespace HexPuzzle
             for (int i = 0; i < tiles.Length; i++)
             {
                 Vector3 corner = tiles[i].transform.position + new Vector3(.54f, .4f, -.4f);
-                bool visible = Puzzle.Pending(i) && (dragging == null || dragging.PlotIndex != i)
+                bool visible = !swapping && Puzzle.Pending(i) && (dragging == null || dragging.PlotIndex != i)
                     && (i != selected || preview == null || !preview.activeSelf);
                 hud.ShowPending(i, visible, boardCamera.WorldToViewportPoint(corner));
             }
@@ -148,26 +150,18 @@ namespace HexPuzzle
 
         public void Tap(BuildingInput source)
         {
-            if (dragging != null || game.Finished || hud.MenuOpen) return;
+            if (swapping || dragging != null || game.Finished || hud.MenuOpen) return;
             int index = source.PlotIndex;
             if (index < 0)
-            {
-                if (selected >= 0) Build(selected, source.Building);
-                else
-                {
-                    selectedType = selectedType == source.Building ? CityPuzzle.Empty : source.Building;
-                    hud.Refresh(game, selected, selectedType);
-                }
-            }
-            else if (selectedType != CityPuzzle.Empty) Build(index, selectedType);
+                selectedType = selectedType == source.Building ? CityPuzzle.Empty : source.Building;
             else
             {
                 int next = selected == index ? -1 : index;
                 ResetSelection();
                 selected = next;
                 if (selected >= 0) HighlightDistrict(index, true);
-                hud.Refresh(game, selected, selectedType);
             }
+            hud.Refresh(game, selected, selectedType);
         }
 
         private void ResetSelection()
@@ -189,7 +183,7 @@ namespace HexPuzzle
 
         public void BeginDrag(BuildingInput source, PointerEventData data)
         {
-            if (dragging != null || game.Finished || hud.MenuOpen) return;
+            if (swapping || dragging != null || game.Finished || hud.MenuOpen) return;
             int from = source.PlotIndex;
             if (from >= 0 && (Puzzle.IsFixed(from) || Puzzle.At(from) == CityPuzzle.Empty)) return;
 
@@ -290,12 +284,37 @@ namespace HexPuzzle
                 Build(target, source.Building);
             else if (game.TryMove(from, target, out string message))
             {
-                // Each plot reuses its inactive building instances.
-                UpdateBuilding(from, true);
-                UpdateBuilding(target, true);
+                bool exchanged = Puzzle.At(from) != CityPuzzle.Empty;
+                UpdateBuilding(from);
+                UpdateBuilding(target, !exchanged);
+                if (exchanged) StartCoroutine(JumpAcross(from, target));
                 ClearSelection();
             }
             else ClearSelection(message);
+        }
+
+        private IEnumerator JumpAcross(int from, int to)
+        {
+            swapping = true;
+            // Both plots already own their new models. Start them at their old positions.
+            var outgoing = tiles[to].anchor;
+            var returning = tiles[from].anchor;
+            Vector3 start = returning.position, end = outgoing.position;
+            Vector3 side = Vector3.Cross(end - start, Vector3.up).normalized;
+            if (side.z < 0) side = -side;
+            const float duration = .52f;
+            for (float time = 0; time < duration; time += Time.unscaledDeltaTime)
+            {
+                float t = time / duration;
+                float arc = 4 * t * (1 - t);
+                outgoing.position = Vector3.Lerp(start, end, t) + arc * (Vector3.up * 1.05f + side * .52f);
+                returning.position = Vector3.Lerp(end, start, t) + arc * (Vector3.up * .52f - side * .52f);
+                yield return null;
+            }
+            outgoing.position = end;
+            returning.position = start;
+            swapping = false;
+            RefreshMarkers();
         }
 
         private void StopDrag()

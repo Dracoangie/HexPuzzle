@@ -72,9 +72,9 @@ namespace HexPuzzle
                 var input = slot.gameObject.AddComponent<BuildingInput>();
                 input.Board = board;
                 input.Building = type;
-                var icon = Box(slot.transform, "Building", .04f, .26f, .92f, .73f);
+                var icon = Box(slot.transform, "Building", .04f, .32f, .92f, .67f);
                 Model(icon, previews, type);
-                captions[i] = Label(slot.transform, Names[i], Ink, .03f, .04f, .94f, .24f, 15);
+                captions[i] = Label(slot.transform, Names[i], Ink, .03f, .11f, .94f, .22f, 15);
             }
 
             var preview = Box(root.transform, "Drag preview", .5f, .5f, 0, 0);
@@ -146,7 +146,7 @@ namespace HexPuzzle
             int row = CityPuzzle.Buildings.IndexOf(building);
             for (int i = 0; i < ruleRows.Length; i++)
                 ruleRows[i].gameObject.SetActive(i == row);
-            Place(hint.rectTransform, .03f, .06f, row < 0 ? .94f : .37f, .88f);
+            Place(hint.rectTransform, .03f, .14f, row < 0 ? .94f : .37f, .76f);
             if (row < 0) return;
 
             var (types, required) = CityPuzzle.NeighborRule(building);

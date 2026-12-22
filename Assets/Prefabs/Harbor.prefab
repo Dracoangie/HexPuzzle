@@ -1117,6 +1117,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HexPuzzle.Harbor
   gate: {fileID: 8391292287965529524}
+  boat: {fileID: 3285934703224862934}
 --- !u!4 &1724082184975433256
 Transform:
   m_ObjectHideFlags: 0

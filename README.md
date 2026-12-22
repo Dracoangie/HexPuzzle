@@ -4,11 +4,12 @@ Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.7f1 and press **Play**.
 Choose **Play** to enter the town or **How to play** to review the rules.
 Open `Assets/Scenes/SampleScene.unity` directly to test the puzzle without the menu.
 
-Drag a building from the bottom tray onto a plot, or tap the two in either order.
+Drag a building from the bottom tray onto a plot to place it. Taps only inspect
+plots and building requirements, in either order.
 During a drag, the district and neighboring plots light up. A mint-tinted model
 previews the placement or replacement. Fixed clues stay visible. Rules are checked on drop.
 The tray offers House, Grove, Market and Windmill. The game checks placements
-when you release the building or finish tapping. Invalid moves leave the board unchanged.
+when you release the building. Invalid moves leave the board unchanged.
 The castle, ramparts and harbor are scenery. Only the colored plots count toward the puzzle.
 
 Each district must contain exactly one of each listed building. A type cannot repeat
@@ -23,7 +24,8 @@ in its district to move it, onto another movable building there to swap them,
 or back to the bottom tray to remove it. Both buildings must satisfy the local rules
 after a swap. A refused swap leaves both buildings in place and costs no life.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
-Buildings grow from the ground and bounce into place when built or moved.
+Buildings grow from the ground when built or moved to an empty plot. When swapped,
+the two buildings jump past each other and land on opposite plots.
 Each game starts with three lives. Losing a heart shakes the HUD and flashes it red
 along with the buildings blocking the move.
 One blocked action costs one heart, even when several buildings flash.

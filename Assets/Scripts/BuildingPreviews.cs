@@ -21,10 +21,11 @@ namespace HexPuzzle
 
         public static RenderTexture CreateStrip(IslandKit kit)
         {
-            var strip = new RenderTexture(128 * CityPuzzle.Buildings.Length, 128, 24, RenderTextureFormat.ARGB32)
+            const int iconSize = 32;
+            var strip = new RenderTexture(iconSize * CityPuzzle.Buildings.Length, iconSize, 24, RenderTextureFormat.ARGB32)
             {
                 name = "Building previews",
-                antiAliasing = 2
+                filterMode = FilterMode.Point
             };
             Render(kit, strip);
             return strip;
