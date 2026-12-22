@@ -17,14 +17,17 @@ in the same district, even if the two plots are far apart.
 Tap a plot to highlight its district. The tray shows **Needed** for missing types,
 **Built** for types already present (including fixed clues) and **Not used** for types
 outside the district's list. A needed type may still be blocked on a particular plot.
-Blue plots share an edge
-with the selection, including across district borders. Drag an existing building to an empty
-plot in the same district to move it or back to the bottom tray to remove it.
+Blue marks the selected district. Plots that share an edge with the selection
+lighten, including across district borders. Drag a building to an empty plot
+in its district to move it, onto another movable building there to swap them,
+or back to the bottom tray to remove it. Both buildings must satisfy the local rules
+after a swap. A refused swap leaves both buildings in place and costs no life.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
 Buildings grow from the ground and bounce into place when built or moved.
-Each game starts with three lives. Buildings blocking a move briefly flash red.
+Each game starts with three lives. Losing a heart shakes the HUD and flashes it red
+along with the buildings blocking the move.
 One blocked action costs one heart, even when several buildings flash.
-Choosing a type the district does not need or moving to an empty plot in another
+Choosing a type the district does not need or dragging to any plot in another
 district shows a reminder without costing a heart.
 Selecting, cancelling a drag, dropping on the original plot, or returning a building
 to the tray costs nothing. The third mistake ends the game. **Try again** and

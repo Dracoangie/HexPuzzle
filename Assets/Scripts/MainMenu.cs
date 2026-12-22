@@ -37,7 +37,7 @@ namespace HexPuzzle
             guide = Card(help, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
             Label(guide, "How to play", Ink, .05f, .86f, .9f, .11f, 30);
             Label(guide, "Tap a plot. Drag in a building marked Needed. No repeats in a district. Round bases are fixed.", Ink, .07f, .72f, .86f, .14f, 17);
-            Label(guide, "Blue plots are neighbors, even across borders. Matching buildings cannot touch.", Ink, .07f, .59f, .86f, .13f, 17);
+            Label(guide, "Drag to swap inside the blue district. Neighbors light up across borders. Matching buildings cannot touch.", Ink, .07f, .59f, .86f, .13f, 17);
             Label(guide, "Tap a building to see its neighbors. Green means present. A red flash costs one heart.", Ink, .07f, .17f, .86f, .095f, 15);
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);

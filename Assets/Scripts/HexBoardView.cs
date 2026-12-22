@@ -23,7 +23,7 @@ namespace HexPuzzle
         private int selected = -1;
         private BuildingInput dragging;
         private readonly Dictionary<char, GameObject> previews = new();
-        private GameObject preview;
+        private GameObject preview, swapPreview;
         private MeshRenderer[] hiddenParts;
         private char selectedType = CityPuzzle.Empty;
         private int pointerId;
@@ -82,8 +82,9 @@ namespace HexPuzzle
                 Color color = area.color;
                 if (active)
                 {
-                    if (neighbor) color = new Color32(104, 207, 246, 255);
-                    else color = Color.Lerp(color, Color.white, i == index ? .75f : .32f);
+                    if (area == district) color = new Color32(104, 207, 246, 255);
+                    if (i == index) color = Color.Lerp(color, Color.white, .65f);
+                    else if (neighbor) color = Color.Lerp(color, Color.white, .32f);
                 }
                 models.PaintTile(tiles[i].ground, color);
             }
@@ -142,6 +143,7 @@ namespace HexPuzzle
         {
             if (lastAspect != boardCamera.aspect || lastSafeArea != Screen.safeArea)
                 Layout();
+            hud.UpdateFeedback();
         }
 
         public void Tap(BuildingInput source)
@@ -197,11 +199,7 @@ namespace HexPuzzle
             if (moving) tiles[from].Occupant.SetActive(false);
             ClearSelection();
             selectedType = moving ? Puzzle.At(from) : source.Building;
-            if (!previews.TryGetValue(selectedType, out preview))
-            {
-                preview = BuildingPreviews.CreateGhost(models.Kit, selectedType, board);
-                previews.Add(selectedType, preview);
-            }
+            preview = GetPreview(selectedType);
             hud.Refresh(game, -1, selectedType);
             hud.BeginPreview(selectedType);
             PreviewDrag(source, data);
@@ -227,18 +225,36 @@ namespace HexPuzzle
                     ShowPreview(target);
                 }
                 RefreshMarkers();
-                hud.Refresh(game, selected, selectedType);
+                int swapFrom = swapPreview != null ? source.PlotIndex : -1;
+                hud.Refresh(game, selected, selectedType, swapFrom: swapFrom);
             }
             hud.MovePreview(data.position, !preview.activeSelf);
         }
 
+        private GameObject GetPreview(char type)
+        {
+            if (!previews.TryGetValue(type, out var model))
+            {
+                model = BuildingPreviews.CreateGhost(models.Kit, type, board);
+                previews.Add(type, model);
+            }
+            return model;
+        }
+
         private void ShowPreview(int target)
         {
+            int from = dragging.PlotIndex;
+            if (from >= 0 && Puzzle.DistrictAt(from) != Puzzle.DistrictAt(target)) return;
             var tile = tiles[target];
-            if (tile.Occupant != null && target != dragging.PlotIndex)
+            if (tile.Occupant != null && target != from)
             {
-                // Only a tray building can replace an existing, movable building.
-                if (dragging.PlotIndex >= 0 || Puzzle.IsFixed(target)) return;
+                if (Puzzle.IsFixed(target)) return;
+                if (from >= 0)
+                {
+                    swapPreview = GetPreview(Puzzle.At(target));
+                    swapPreview.transform.position = tiles[from].anchor.position + Vector3.up * .08f;
+                    swapPreview.SetActive(true);
+                }
                 // Leave colliders active so the drop target stays stable.
                 hiddenParts = tile.Occupant.GetComponentsInChildren<MeshRenderer>();
                 foreach (var part in hiddenParts) part.forceRenderingOff = true;
@@ -252,6 +268,8 @@ namespace HexPuzzle
             if (selected >= 0) HighlightDistrict(selected, false);
             selected = -1;
             preview.SetActive(false);
+            if (swapPreview != null) swapPreview.SetActive(false);
+            swapPreview = null;
             if (hiddenParts == null) return;
             foreach (var part in hiddenParts) part.forceRenderingOff = false;
             hiddenParts = null;
@@ -273,7 +291,7 @@ namespace HexPuzzle
             else if (game.TryMove(from, target, out string message))
             {
                 // Each plot reuses its inactive building instances.
-                UpdateBuilding(from);
+                UpdateBuilding(from, true);
                 UpdateBuilding(target, true);
                 ClearSelection();
             }

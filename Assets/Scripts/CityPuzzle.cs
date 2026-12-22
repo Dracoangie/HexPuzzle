@@ -87,19 +87,16 @@ namespace HexPuzzle
         private string MoveConflict(int from, int to, List<int> blockers = null)
         {
             if (from < 0 || from >= plots.Length || to < 0 || to >= plots.Length) return "Invalid move.";
-            if (IsFixed(from) || plots[from] == Empty) return "Choose a movable building.";
-            if (plots[to] != Empty)
-            {
-                blockers?.Add(to);
-                return "Move to an empty plot.";
-            }
+            if (from == to || IsFixed(from) || plots[from] == Empty) return "Choose a movable building.";
             if (districts[from] != districts[to]) return "Stay in the same district.";
+            if (IsFixed(to)) return "This building is fixed.";
 
-            // Removing a building always frees a slot for its neighbors.
-            char building = plots[from];
-            plots[from] = Empty;
-            string error = Conflict(to, building, blockers);
-            plots[from] = building;
+            // Validate both ends together. A refused swap is a free action.
+            bool swap = plots[to] != Empty;
+            (plots[from], plots[to]) = (plots[to], plots[from]);
+            string error = Conflict(to, plots[to], swap ? null : blockers);
+            if (swap) error ??= Conflict(from, plots[from]);
+            (plots[from], plots[to]) = (plots[to], plots[from]);
             return error;
         }
 
@@ -109,8 +106,7 @@ namespace HexPuzzle
         {
             message = MoveConflict(from, to, blockers);
             if (message != null) return false;
-            plots[to] = plots[from];
-            plots[from] = Empty;
+            (plots[from], plots[to]) = (plots[to], plots[from]);
             return true;
         }
 
@@ -167,7 +163,7 @@ namespace HexPuzzle
             if (!district.needs.Contains(building)) return "Not needed in this district.";
             for (int i = 0; i < plots.Length; i++)
             {
-                if (districts[i] != district || plots[i] != building) continue;
+                if (i == index || districts[i] != district || plots[i] != building) continue;
                 blockers?.Add(i);
                 return "Only one of each building per district.";
             }

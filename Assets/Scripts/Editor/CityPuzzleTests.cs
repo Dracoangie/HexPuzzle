@@ -165,7 +165,7 @@ namespace HexPuzzle.Tests
             CollectionAssert.AreEqual(new[] { 0 }, game.Blockers);
             Assert.AreEqual(2, game.Lives);
             Assert.IsTrue(game.TryPlace(13, 'O', out _));
-            Assert.IsFalse(game.TryMove(13, 16));
+            Assert.IsFalse(game.TryPlace(16, 'H', out _));
             CollectionAssert.AreEqual(new[] { 16 }, game.Blockers);
             Assert.AreEqual(1, game.Lives);
             Assert.IsFalse(game.Finished);
@@ -177,6 +177,41 @@ namespace HexPuzzle.Tests
             Assert.AreEqual(0, game.Lives);
             Assert.AreEqual('O', game.Puzzle.At(13));
             Assert.AreEqual(3, NewSession().Lives);
+        }
+
+        [Test]
+        public void SwapMovesBothBuildingsWithoutChangingProgressOrLives()
+        {
+            var game = NewSession();
+            Assert.IsTrue(game.TryPlace(1, 'H', out _));
+            Assert.IsTrue(game.TryPlace(3, 'S', out _));
+            Assert.IsTrue(game.Puzzle.CanMove(1, 3));
+            Assert.AreEqual('H', game.Puzzle.At(1));
+            Assert.IsTrue(game.TryMove(1, 3));
+            Assert.AreEqual('S', game.Puzzle.At(1));
+            Assert.AreEqual('H', game.Puzzle.At(3));
+            Assert.AreEqual(6, game.Puzzle.Filled);
+            Assert.AreEqual(3, game.Lives);
+            Assert.IsEmpty(game.Blockers);
+        }
+
+        [Test]
+        public void SwapsCannotBreakRulesOrMoveCluesAndNeverCostLives()
+        {
+            var game = NewSession();
+            Assert.IsTrue(game.TryPlace(1, 'H', out _));
+            Assert.IsTrue(game.TryPlace(3, 'O', out _));
+            Assert.IsFalse(game.TryMove(1, 3)); // The returning windmill would touch the fixed one.
+            Assert.IsFalse(game.TryMove(3, 1));
+            Assert.IsFalse(game.TryMove(1, 0)); // Fixed in this district.
+            Assert.IsFalse(game.TryMove(1, 2)); // Fixed in a different district.
+            Assert.IsTrue(game.TryPlace(13, 'O', out _));
+            Assert.IsFalse(game.TryMove(1, 13));
+            Assert.IsEmpty(game.Blockers);
+            Assert.AreEqual('H', game.Puzzle.At(1));
+            Assert.AreEqual('O', game.Puzzle.At(3));
+            Assert.AreEqual('O', game.Puzzle.At(13));
+            Assert.AreEqual(3, game.Lives);
         }
 
         [Test]
@@ -249,7 +284,7 @@ namespace HexPuzzle.Tests
             Assert.IsTrue(puzzle.TryPlace(13, 'O', out _));
             Assert.IsTrue(puzzle.TryPlace(18, 'S', out _));
             Assert.IsFalse(puzzle.TryMove(13, 9));  // Different district.
-            Assert.IsFalse(puzzle.TryMove(13, 18)); // Occupied.
+            Assert.IsFalse(puzzle.TryMove(13, 18)); // The market would touch the fixed market.
             Assert.IsFalse(puzzle.TryMove(13, -1));
             Assert.IsFalse(puzzle.TryMove(16, 17)); // Fixed shop.
             Assert.IsFalse(puzzle.TryMove(13, 16));
