@@ -172,29 +172,38 @@ namespace HexPuzzle
             Place(safe, bounds.x, bounds.y, bounds.width, bounds.height);
             float ratio = aspect * bounds.width / bounds.height;
             menu.Layout(bounds, ratio);
-            if (ratio >= 1.55f)
+            if (ratio >= 1.2f)
             {
-                // Leave the full screen height for the island between the controls.
-                float side = Mathf.Min(.27f, .6f / ratio);
-                Place(header, .02f, .97f - side * ratio * .18f, side, side * ratio * .18f);
-                Place(tray, .98f - side, .04f, side, side * ratio * .34f);
-                Place(bubble, .98f - side, .06f + side * ratio * .34f, side, .16f);
-                return new Rect(bounds.x + (side + .025f) * bounds.width, bounds.y + .025f * bounds.height,
-                    (.95f - side * 2) * bounds.width, .95f * bounds.height);
+                // Keep the controls in the corners instead of reserving two full sidebars.
+                float width = .43f / ratio;
+                bool wide = ratio >= 1.65f;
+                float right = .985f - width;
+                Place(header, wide ? .015f : right, .90f, width, .08f);
+                Place(tray, right, .025f, width, .125f);
+                Place(bubble, right, .165f, width, .115f);
+                float margin = width + .025f;
+                float left = wide ? margin : 0;
+                return new Rect(bounds.x + left * bounds.width, bounds.y,
+                    (1 - left - margin) * bounds.width, bounds.height);
             }
-            float headerHeight = Mathf.Min(.125f, ratio * .15f);
-            float width = Mathf.Min(.92f, .96f / ratio);
-            float top = .97f - headerHeight;
-            Place(header, (1 - width) / 2, top, width, headerHeight);
-
-            float trayHeight = Mathf.Min(.17f, ratio * .24f);
-            float trayWidth = Mathf.Min(.92f, 3.8f * trayHeight / ratio);
-            Place(tray, (1 - trayWidth) / 2, .03f, trayWidth, trayHeight);
-            float infoHeight = Mathf.Min(.09f, .125f * ratio);
-            Place(bubble, (1 - width) / 2, trayHeight + .05f, width, infoHeight);
-            float bottom = trayHeight + infoHeight + .06f;
-            return new Rect(bounds.x + .025f * bounds.width, bounds.y + bottom * bounds.height,
-                .95f * bounds.width, (top - bottom) * bounds.height);
+            float headerHeight = Mathf.Min(.08f, ratio * .108f);
+            float top = .985f - headerHeight;
+            Place(header, .16f, top, .68f, headerHeight);
+            float bottom;
+            if (ratio >= .85f)
+            {
+                Place(bubble, .02f, .025f, .45f, .115f);
+                Place(tray, .49f, .025f, .49f, .115f);
+                bottom = .15f;
+            }
+            else
+            {
+                Place(tray, .14f, .02f, .72f, .19f * ratio);
+                Place(bubble, .14f, .03f + .19f * ratio, .72f, .13f * ratio);
+                bottom = .04f + .32f * ratio;
+            }
+            return new Rect(bounds.x, bounds.y + bottom * bounds.height,
+                bounds.width, (top - bottom - .01f) * bounds.height);
         }
 
         public void Refresh(CityGame game, int plot, char choice, string message = null, bool mistake = false,
@@ -203,7 +212,7 @@ namespace HexPuzzle
             var puzzle = game.Puzzle;
             for (int i = 0; i < hearts.Length; i++)
                 hearts[i].color = i < game.Lives ? Coral : new Color32(219, 205, 196, 255);
-            progress.text = $"{puzzle.Filled} / {puzzle.Cells.Length}";
+            progress.text = $"{puzzle.Filled}/{puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
             string details = ShowDistrict(puzzle, plot, choice);
             bubble.gameObject.SetActive(!game.Finished);

@@ -271,7 +271,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   level: {fileID: 11400000, guid: 6cc129e4aa0740878c109f6372969d07, type: 2}
   tileMaterial: {fileID: 2100000, guid: a19b75207df14438ad44821b322bedc1, type: 2}
-  tilt: 55
+  tilt: 42
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0

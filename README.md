@@ -55,8 +55,8 @@ Pending requirements cost no lives. A move that leaves too few adjacent spaces t
 meet a requirement costs one life and leaves the board unchanged. The game checks
 local space, so a legal move can still lead to a dead end. You can revise it later.
 
-Open the top-right menu to adjust **Tilt** between 30 and 80 degrees, restart or return home.
-Set the starting angle in **Main Camera > Hex Board View > Tilt**. The default is 55 degrees.
+Open the menu next to the level name to adjust **Tilt** between 30 and 80 degrees, restart or return home.
+Set the starting angle in **Main Camera > Hex Board View > Tilt**. The default is 42 degrees.
 After a win, **View town** reveals the finished town. Reopen the menu to replay or return home.
 
 ## Add a level

@@ -10,7 +10,7 @@ namespace HexPuzzle
     {
         [SerializeField] private CityLevel level = null;
         [SerializeField] private Material tileMaterial = null;
-        [SerializeField, Range(30, 80)] private float tilt = 55;
+        [SerializeField, Range(30, 80)] private float tilt = 42;
 
         private Camera boardCamera;
         private Lagoon lagoon;
@@ -122,7 +122,9 @@ namespace HexPuzzle
             }
 
             // Shift the board into the free space without stretching the hexagons.
-            float size = Mathf.Max(((top - bottom) * .5f + .2f) / viewport.height, (halfWidth + .28f) / (viewport.width * lastAspect));
+            const float padding = .12f;
+            float size = Mathf.Max(((top - bottom) * .5f + padding) / viewport.height,
+                (halfWidth + padding) / (viewport.width * lastAspect));
             boardCamera.orthographicSize = size;
             lagoon.Fit(boardCamera);
             transform.position += transform.right * ((1 - 2 * viewport.center.x) * size * lastAspect);

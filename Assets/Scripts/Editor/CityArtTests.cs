@@ -29,6 +29,29 @@ namespace HexPuzzle.Tests
             Assert.IsEmpty(kit.harbor.GetComponentsInChildren<Collider>());
         }
 
+        [Test]
+        public void HarborAndFootbridgeHaveOutlineDirections()
+        {
+            var kit = Resources.Load<IslandKit>("IslandKit");
+            foreach (var renderer in kit.harbor.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (renderer.name == "Waterline") continue;
+                CollectionAssert.Contains(renderer.sharedMaterials, kit.outline, renderer.name);
+                var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(3, mesh.GetVertexAttributeDimension(VertexAttribute.TexCoord2), renderer.name);
+            }
+
+            var bridge = Meadow.BuildBridge();
+            try
+            {
+                Assert.AreEqual(3, bridge.GetVertexAttributeDimension(VertexAttribute.TexCoord2));
+            }
+            finally
+            {
+                Object.DestroyImmediate(bridge);
+            }
+        }
+
         [TestCase("Toon")]
         [TestCase("Outline")]
         public void MaterialUsesSupportedShader(string name)

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HexPuzzle
 {
-    // One static mesh for the entire landscape. It never intercepts touches.
+    // The bridge is separate so the outline does not cover the grass or stream.
     public class Meadow
     {
         private readonly List<Vector3> vertices = new();
@@ -12,6 +12,7 @@ namespace HexPuzzle
         private readonly System.Random random = new(104);
         public TrailMap Trails { get; private set; }
         private readonly List<Vector3> stream = new();
+        private Meadow() { }
 
         public Meadow(List<Vector3> centers, CityPuzzle puzzle, bool riverside)
         {
@@ -139,7 +140,20 @@ namespace HexPuzzle
                 var point = stream[i] + Vector3.forward * Range(-.065f, .065f);
                 Block(point, Vector3.right * .052f, .012f, .225f, .229f, Paint(184, 232, 224));
             }
+        }
 
+        public static Mesh BuildBridge()
+        {
+            var builder = new Meadow();
+            builder.Bridge();
+            var mesh = builder.Build();
+            mesh.name = "Footbridge";
+            CityModels.SetOutlineNormals(mesh);
+            return mesh;
+        }
+
+        private void Bridge()
+        {
             var bridge = new Vector3(-.86f, 0, .62f);
             for (int i = -3; i <= 3; i++)
                 Block(bridge + Vector3.forward * (.105f * i), Vector3.right * .25f,
