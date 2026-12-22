@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace HexPuzzle
@@ -81,25 +82,30 @@ namespace HexPuzzle
 
         public bool CanMove(int from, int to) => MoveConflict(from, to) == null;
 
-        private string MoveConflict(int from, int to)
+        private string MoveConflict(int from, int to, List<int> blockers = null)
         {
             if (from < 0 || from >= plots.Length || to < 0 || to >= plots.Length) return "Invalid move.";
-            if (IsFixed(from) || plots[from] == Empty || plots[to] != Empty) return "Move to an empty plot.";
+            if (IsFixed(from) || plots[from] == Empty) return "Choose a movable building.";
+            if (plots[to] != Empty)
+            {
+                blockers?.Add(to);
+                return "Move to an empty plot.";
+            }
             if (districts[from] != districts[to]) return "Stay in the same district.";
 
             // Removing a building always frees a slot for its neighbors.
             char building = plots[from];
             plots[from] = Empty;
-            string error = Conflict(to, building);
+            string error = Conflict(to, building, blockers);
             plots[from] = building;
             return error;
         }
 
         public bool TryMove(int from, int to) => TryMove(from, to, out _);
 
-        public bool TryMove(int from, int to, out string message)
+        public bool TryMove(int from, int to, out string message, List<int> blockers = null)
         {
-            message = MoveConflict(from, to);
+            message = MoveConflict(from, to, blockers);
             if (message != null) return false;
             plots[to] = plots[from];
             plots[from] = Empty;
@@ -150,33 +156,66 @@ namespace HexPuzzle
             return missing > spaces ? Requirement(plots[index]) : null;
         }
 
-        private string Conflict(int index, char building)
+        private string Conflict(int index, char building, List<int> blockers = null)
         {
             if (building == Empty) return null;
             var district = districts[index];
             if (!district.needs.Contains(building)) return "Not needed in this district.";
             if (Count(district, building) >= district.needs.Count(c => c == building))
+            {
+                if (blockers != null)
+                    for (int i = 0; i < plots.Length; i++)
+                        if (districts[i] == district && plots[i] == building) blockers.Add(i);
                 return "District quota already met.";
+            }
 
+            string error = null;
             foreach (int i in neighbors[index])
-                if (plots[i] == building) return "Matching buildings cannot touch.";
+            {
+                if (plots[i] != building) continue;
+                blockers?.Add(i);
+                error = "Matching buildings cannot touch.";
+            }
+            if (error != null) return error;
 
             // Preview the change so replacements and moves use the same local checks.
             char previous = plots[index];
             plots[index] = building;
-            string error = BlockedRequirement(index);
+            error = BlockedRequirement(index);
+            if (error != null && blockers != null)
+            {
+                // A neighbor already satisfying a unique requirement isn't an obstacle.
+                int missing = MissingNeighbors(index, out _);
+                foreach (int i in neighbors[index])
+                {
+                    if (plots[i] == Empty) continue;
+                    char neighbor = plots[i];
+                    plots[i] = Empty;
+                    if (MissingNeighbors(index, out _) == missing) blockers.Add(i);
+                    plots[i] = neighbor;
+                }
+            }
             foreach (int i in neighbors[index])
-                error ??= BlockedRequirement(i);
+            {
+                string blocked = BlockedRequirement(i);
+                if (blocked == null) continue;
+                error ??= blocked;
+                if (blockers != null && !blockers.Contains(i)) blockers.Add(i);
+            }
             plots[index] = previous;
             return error;
         }
 
-        public bool TryPlace(int index, char building, out string message)
+        public bool TryPlace(int index, char building, out string message, List<int> blockers = null)
         {
             message = null;
-            if (IsFixed(index)) message = "This building is fixed.";
+            if (IsFixed(index))
+            {
+                blockers?.Add(index);
+                message = "This building is fixed.";
+            }
             else if (plots[index] == building) return false;
-            else message = Conflict(index, building);
+            else message = Conflict(index, building, blockers);
             if (message != null) return false;
 
             if (plots[index] == Empty) Filled++;

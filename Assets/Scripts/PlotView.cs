@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace HexPuzzle
@@ -12,9 +13,18 @@ namespace HexPuzzle
         // Only create a model the first time this plot needs it.
         private readonly GameObject[] instances = new GameObject[CityPuzzle.Buildings.Length];
         public GameObject Occupant { get; private set; }
+        private Coroutine flash;
+        private Coroutine growth;
+        private Vector3 restingScale;
+        private static readonly int ErrorFlash = Shader.PropertyToID("_ErrorFlash");
 
-        public void Show(IslandKit kit, char type)
+        private void Awake() => restingScale = anchor.localScale;
+
+        public void Show(IslandKit kit, char type, bool animate = false)
         {
+            ClearFlash();
+            if (growth != null) StopCoroutine(growth);
+            anchor.localScale = restingScale;
             if (Occupant != null) Occupant.SetActive(false);
             if (type == CityPuzzle.Empty)
             {
@@ -30,6 +40,52 @@ namespace HexPuzzle
             }
             Occupant = instances[index];
             Occupant.SetActive(true);
+            if (animate) growth = StartCoroutine(Grow());
+        }
+
+        private IEnumerator Grow()
+        {
+            // The anchor sits at ground level. Ease past full size and settle back.
+            const float duration = .38f;
+            for (float elapsed = 0; elapsed < duration; elapsed += Time.deltaTime)
+            {
+                float t = elapsed / duration - 1f;
+                float scale = 1f + t * t * (2.8f * t + 1.8f);
+                anchor.localScale = restingScale * Mathf.Max(.01f, scale);
+                yield return null;
+            }
+            anchor.localScale = restingScale;
+            growth = null;
+        }
+
+        public void FlashError()
+        {
+            ClearFlash();
+            flash = StartCoroutine(Flash());
+        }
+
+        private IEnumerator Flash()
+        {
+            var parts = Occupant.GetComponentsInChildren<MeshRenderer>();
+            var properties = new MaterialPropertyBlock();
+            for (float t = 0; t < .7f; t += Time.unscaledDeltaTime)
+            {
+                float strength = 1f - Mathf.SmoothStep(0, 1, (t - .25f) / .45f);
+                properties.SetFloat(ErrorFlash, strength);
+                foreach (var part in parts) part.SetPropertyBlock(properties);
+                yield return null;
+            }
+            foreach (var part in parts) part.SetPropertyBlock(null);
+            flash = null;
+        }
+
+        private void ClearFlash()
+        {
+            if (flash == null) return;
+            StopCoroutine(flash);
+            foreach (var part in Occupant.GetComponentsInChildren<MeshRenderer>())
+                part.SetPropertyBlock(null);
+            flash = null;
         }
     }
 }

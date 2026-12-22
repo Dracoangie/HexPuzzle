@@ -73,9 +73,16 @@ namespace HexPuzzle
             var district = Puzzle.DistrictAt(index);
             for (int i = 0; i < tiles.Length; i++)
             {
-                if (Puzzle.DistrictAt(i) != district) continue;
-                float glow = active ? (i == index ? .66f : .32f) : 0f;
-                models.PaintTile(tiles[i].ground, Color.Lerp(district.color, Color.white, glow));
+                var area = Puzzle.DistrictAt(i);
+                bool neighbor = Puzzle.Cells[index].IsNeighbor(Puzzle.Cells[i]);
+                if (area != district && !neighbor) continue;
+                Color color = area.color;
+                if (active)
+                {
+                    if (neighbor) color = new Color32(104, 207, 246, 255);
+                    else color = Color.Lerp(color, Color.white, i == index ? .75f : .32f);
+                }
+                models.PaintTile(tiles[i].ground, color);
             }
         }
 
@@ -164,10 +171,13 @@ namespace HexPuzzle
             selectedType = CityPuzzle.Empty;
         }
 
-        private void ClearSelection(string message = null, bool mistake = false)
+        private void ClearSelection(string message = null)
         {
             ResetSelection();
             RefreshMarkers();
+            bool mistake = message != null && game.Blockers.Count > 0;
+            if (mistake)
+                foreach (int i in game.Blockers) tiles[i].FlashError();
             hud.Refresh(game, selected, selectedType, message, mistake);
         }
 
@@ -212,10 +222,10 @@ namespace HexPuzzle
             {
                 // Each plot reuses its inactive building instances.
                 UpdateBuilding(from);
-                UpdateBuilding(target);
+                UpdateBuilding(target, true);
                 ClearSelection();
             }
-            else ClearSelection(message, true);
+            else ClearSelection(message);
         }
 
         private void StopDrag()
@@ -229,8 +239,8 @@ namespace HexPuzzle
         private void Build(int index, char type)
         {
             if (game.TryPlace(index, type, out string message))
-                UpdateBuilding(index);
-            ClearSelection(message, message != null);
+                UpdateBuilding(index, true);
+            ClearSelection(message);
         }
 
         private void OnApplicationFocus(bool focused)
@@ -252,9 +262,9 @@ namespace HexPuzzle
             ClearSelection();
         }
 
-        private void UpdateBuilding(int index)
+        private void UpdateBuilding(int index, bool animate = false)
         {
-            tiles[index].Show(models.Kit, Puzzle.At(index));
+            tiles[index].Show(models.Kit, Puzzle.At(index), animate);
         }
 
         public void OpenMenu()
@@ -270,7 +280,7 @@ namespace HexPuzzle
             StopDrag();
             game = new CityGame(level);
             for (int i = 0; i < tiles.Length; i++)
-                if (!Puzzle.IsFixed(i)) UpdateBuilding(i);
+                UpdateBuilding(i);
             ClearSelection();
         }
 

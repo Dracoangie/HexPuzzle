@@ -9,10 +9,15 @@ The tray offers House, Grove, Market and Windmill. The game checks placements
 when you release the building or finish tapping. Invalid moves leave the board unchanged.
 The castle, ramparts and harbor are scenery. Only the colored plots count toward the puzzle.
 
-Tap a plot to highlight its district and read the requirements. Drag an existing building to an empty
+Tap a plot to highlight its district and read the requirements. Blue plots share an edge
+with the selection, including across district borders. Drag an existing building to an empty
 plot in the same district to move it or back to the bottom tray to remove it.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
-Each game starts with three lives. An invalid placement or move costs one life.
+Buildings grow from the ground and bounce into place when built or moved.
+Each game starts with three lives. Buildings blocking a move briefly flash red.
+One blocked action costs one heart, even when several buildings flash.
+Choosing a type the district does not need or moving to an empty plot in another
+district shows a reminder without costing a heart.
 Selecting, cancelling a drag, dropping on the original plot, or returning a building
 to the tray costs nothing. The third mistake ends the game. **Try again** and
 **Restart** restore the starting layout and all three lives.

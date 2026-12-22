@@ -37,7 +37,7 @@ namespace HexPuzzle
             Label(guide, "How to play", Ink, .05f, .82f, .9f, .13f, 31);
             Label(guide, "Tap a plot for district goals. Drag buildings from the tray, within a district or back to the tray.", Ink, .08f, .59f, .84f, .2f, 18);
             Label(guide, "Matching buildings cannot touch. Neighbors count across borders. Round bases are fixed.", Ink, .08f, .385f, .84f, .2f, 18);
-            Label(guide, "Tap a building to see which neighbors it needs. A yellow ? means it still needs help. Three mistakes end the game.", Ink, .08f, .18f, .84f, .2f, 18);
+            Label(guide, "Blue plots are neighbors. Tap a building to check its needs. A yellow ? means pending. Red buildings block your move and cost one heart.", Ink, .08f, .18f, .84f, .2f, 18);
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);
             Layout();

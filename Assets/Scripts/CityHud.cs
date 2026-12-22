@@ -165,9 +165,10 @@ namespace HexPuzzle
                     details += $"\n{status} · {CityPuzzle.Requirement(puzzle.At(plot))}";
                 }
             }
-            bubble.gameObject.SetActive(!game.Finished && (mistake || details.Length > 0));
-            hint.color = mistake ? new Color32(177, 52, 72, 255) : Ink;
-            hint.text = mistake ? message : details;
+            bubble.gameObject.SetActive(!game.Finished && (message != null || details.Length > 0));
+            bubble.GetComponent<Image>().color = mistake ? new Color32(255, 213, 207, 255) : Paper;
+            hint.color = mistake ? new Color32(153, 34, 57, 255) : Ink;
+            hint.text = mistake ? $"−1 ♥   {message}" : message ?? details;
             if (game.Finished) menu.Open(game, message);
         }
 

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace HexPuzzle
 {
     // Only player actions cost lives. The level editor can explore CityPuzzle freely.
@@ -8,6 +10,8 @@ namespace HexPuzzle
         public CityPuzzle Puzzle { get; }
         public bool Lost => Lives == 0;
         public bool Finished => Lost || Puzzle.Complete;
+        private readonly List<int> blockers = new();
+        public IReadOnlyList<int> Blockers => blockers;
 
         public CityGame(CityLevel level)
         {
@@ -17,10 +21,11 @@ namespace HexPuzzle
         public bool TryPlace(int index, char type, out string message)
         {
             message = null;
+            blockers.Clear();
             if (Finished || Puzzle.At(index) == type) return false;
-            if (Puzzle.TryPlace(index, type, out message)) return true;
+            if (Puzzle.TryPlace(index, type, out message, blockers)) return true;
 
-            Lives--;
+            if (blockers.Count > 0) Lives--;
             return false;
         }
 
@@ -29,10 +34,11 @@ namespace HexPuzzle
         public bool TryMove(int from, int to, out string message)
         {
             message = null;
+            blockers.Clear();
             if (Finished || to < 0 || from == to) return false;
-            if (Puzzle.TryMove(from, to, out message)) return true;
+            if (Puzzle.TryMove(from, to, out message, blockers)) return true;
 
-            Lives--;
+            if (blockers.Count > 0) Lives--;
             return false;
         }
     }

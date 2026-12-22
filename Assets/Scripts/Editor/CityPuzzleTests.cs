@@ -59,6 +59,7 @@ namespace HexPuzzle.Tests
             Assert.IsTrue(game.TryPlace(6, 'S', out _));
             Assert.AreEqual(3, game.Lives);
             Assert.IsFalse(game.TryMove(6, 2, out string error));
+            CollectionAssert.AreEqual(new[] { 0 }, game.Blockers);
             Assert.AreEqual(CityPuzzle.Requirement('O'), error);
             Assert.AreEqual('S', game.Puzzle.At(6));
             Assert.AreEqual('.', game.Puzzle.At(2));
@@ -94,14 +95,55 @@ namespace HexPuzzle.Tests
         }
 
         [Test]
+        public void DistrictGuidanceDoesNotCostLives()
+        {
+            var game = NewSession();
+            Assert.IsFalse(game.TryPlace(1, 'O', out string message));
+            Assert.IsNotNull(message);
+            Assert.IsTrue(game.TryPlace(13, 'O', out _));
+            Assert.IsFalse(game.TryMove(13, 9));
+            Assert.IsEmpty(game.Blockers);
+            Assert.AreEqual(3, game.Lives);
+            Assert.AreEqual('O', game.Puzzle.At(13));
+        }
+
+        [Test]
+        public void MatchingNeighborsCostOneLifeAndClearOnNextAction()
+        {
+            var game = SmallTown("HHHPSPO");
+            Assert.IsTrue(game.TryPlace(1, 'H', out _));
+            Assert.IsTrue(game.TryPlace(2, 'H', out _));
+            Assert.IsFalse(game.TryPlace(0, 'H', out _));
+            CollectionAssert.AreEquivalent(new[] { 1, 2 }, game.Blockers);
+            Assert.AreEqual(2, game.Lives);
+            Assert.IsTrue(game.TryPlace(0, 'P', out _));
+            Assert.IsEmpty(game.Blockers);
+        }
+
+        [Test]
+        public void WindmillOnlyMarksNeighborsThatLeaveNoRoomForAGrove()
+        {
+            var game = SmallTown("HHSSOOP");
+            Assert.IsTrue(game.TryPlace(1, 'S', out _));
+            Assert.IsTrue(game.TryPlace(2, 'S', out _));
+            Assert.IsTrue(game.TryPlace(3, 'H', out _));
+            Assert.IsFalse(game.TryPlace(0, 'O', out _));
+            CollectionAssert.AreEquivalent(new[] { 1, 2 }, game.Blockers);
+            Assert.AreEqual('.', game.Puzzle.At(0));
+            Assert.AreEqual(2, game.Lives);
+        }
+
+        [Test]
         public void ThirdMistakeStopsPlayUntilRestart()
         {
             var game = NewSession();
             Assert.AreEqual(3, game.Lives);
-            Assert.IsFalse(game.TryPlace(1, 'O', out _));
+            Assert.IsFalse(game.TryPlace(1, 'P', out _));
+            CollectionAssert.AreEqual(new[] { 0 }, game.Blockers);
             Assert.AreEqual(2, game.Lives);
             Assert.IsTrue(game.TryPlace(13, 'O', out _));
-            Assert.IsFalse(game.TryMove(13, 9));
+            Assert.IsFalse(game.TryMove(13, 14));
+            CollectionAssert.AreEqual(new[] { 14 }, game.Blockers);
             Assert.AreEqual(1, game.Lives);
             Assert.IsFalse(game.Finished);
             Assert.IsFalse(game.TryPlace(17, 'O', out _));
