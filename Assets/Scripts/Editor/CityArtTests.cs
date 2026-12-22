@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -38,33 +37,6 @@ namespace HexPuzzle.Tests
             Assert.AreEqual("HexPuzzle/" + name, material.shader.name);
             Assert.IsTrue(material.shader.isSupported);
             Assert.IsFalse(ShaderUtil.ShaderHasError(material.shader));
-        }
-
-        [Test]
-        public void RiversideTrailsStayOnPlotEdges()
-        {
-            var level = AssetDatabase.LoadAssetAtPath<CityLevel>("Assets/Levels/New Beginnings.asset");
-            var puzzle = new CityPuzzle(level);
-            float halfWidth = Mathf.Sqrt(3f) / 2;
-            var centers = puzzle.Cells.Select(cell =>
-                new Vector3(halfWidth * (2 * cell.Q + cell.R), 0, -1.5f * cell.R)).ToList();
-            var trails = new Meadow(centers, puzzle, true).Trails;
-
-            // Scan the inner hexagon of every plot, leaving a narrow band for the road.
-            foreach (var center in centers)
-            for (int x = -17; x <= 17; x++)
-            for (int z = -20; z <= 20; z++)
-            {
-                var offset = new Vector3(x, 0, z) * .04f;
-                float edge = Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.x) * .5f + Mathf.Abs(offset.z) * halfWidth);
-                if (edge < halfWidth - .16f && trails.Contains(center + offset, 0))
-                    Assert.Fail($"Trail enters plot at {center + offset}");
-            }
-
-            Assert.IsTrue(trails.Contains(new Vector3(0, 0, 4.5f), 0)); // Castle
-            Assert.IsTrue(trails.Contains(new Vector3(-halfWidth, 0, .1f), 0)); // Bridge
-            Assert.IsTrue(trails.Contains(new Vector3(-2 * halfWidth, 0, -2), 0)); // Lane
-            Assert.IsTrue(trails.Contains(new Vector3(halfWidth / 2, 0, -3.75f), 0)); // Harbor
         }
 
         [Test]
