@@ -34,13 +34,24 @@ namespace HexPuzzle
 
             help = Panel(canvas.transform, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1).rectTransform;
             guide = Card(help, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
-            Label(guide, "How to play", Ink, .05f, .82f, .9f, .13f, 31);
-            Label(guide, "Tap a plot for district goals. Drag buildings from the tray, within a district or back to the tray.", Ink, .08f, .59f, .84f, .2f, 18);
-            Label(guide, "Matching buildings cannot touch. Neighbors count across borders. Round bases are fixed.", Ink, .08f, .385f, .84f, .2f, 18);
-            Label(guide, "Blue plots are neighbors. Tap a building to check its needs. A yellow ? means pending. Red buildings block your move and cost one heart.", Ink, .08f, .18f, .84f, .2f, 18);
+            Label(guide, "How to play", Ink, .05f, .86f, .9f, .11f, 30);
+            Label(guide, "Tap a plot. Drag in a building marked Needed. No repeats in a district. Round bases are fixed.", Ink, .07f, .72f, .86f, .14f, 17);
+            Label(guide, "Blue plots are neighbors, even across borders. Matching buildings cannot touch.", Ink, .07f, .59f, .86f, .13f, 17);
+            RuleRow(.51f, "House", "Next to a Grove");
+            RuleRow(.43f, "Grove", "Next to two different types");
+            RuleRow(.35f, "Market", "Next to a House");
+            RuleRow(.27f, "Windmill", "Next to a House and a Grove");
+            Label(guide, "Tap a building marked ? to see what it needs. A red flash costs one heart.", Ink, .07f, .17f, .86f, .095f, 15);
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);
             Layout();
+        }
+
+        private void RuleRow(float y, string building, string rule)
+        {
+            var tag = Card(guide, Honey, .07f, y, .26f, .068f, 10, 0);
+            Label(tag.transform, building, Ink, .04f, 0, .92f, 1, 16);
+            Label(guide, rule, Ink, .36f, y, .6f, .068f, 16, TextAnchor.MiddleLeft);
         }
 
         private void Title(string text, Color color, float x, float y, float w, float h, float angle)

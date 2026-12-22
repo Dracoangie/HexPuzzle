@@ -11,7 +11,13 @@ The tray offers House, Grove, Market and Windmill. The game checks placements
 when you release the building or finish tapping. Invalid moves leave the board unchanged.
 The castle, ramparts and harbor are scenery. Only the colored plots count toward the puzzle.
 
-Tap a plot to highlight its district and read the requirements. Blue plots share an edge
+Each district must contain exactly one of each listed building. A type cannot repeat
+in the same district, even if the two plots are far apart.
+
+Tap a plot to highlight its district. The tray shows **Needed** for missing types,
+**Built** for types already present (including fixed clues) and **Not used** for types
+outside the district's list. A needed type may still be blocked on a particular plot.
+Blue plots share an edge
 with the selection, including across district borders. Drag an existing building to an empty
 plot in the same district to move it or back to the bottom tray to remove it.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
@@ -50,8 +56,8 @@ After a win, **View town** reveals the finished town. Reopen the menu to replay 
 
 1. Duplicate `Assets/Levels/New Beginnings.asset` or choose **Assets > Create > Hex Puzzle > City Level**.
 2. Set the title. Add districts with names, distinct colors and requirements in **Needs**.
-   The original level codes remain compatible. Use H for House, P for Grove, S for Market
-   and O for Windmill. Repeat letters for duplicates.
+   Use H for House, P for Grove, S for Market and O for Windmill. Use one distinct
+   letter per plot. With four building types, each district can have up to four plots.
 3. Enter **Map** rows from top to bottom, left to right. Use 1 for the first district,
    2 for the second, through 9 and then A to Z. Keep each district connected.
    A five-row board has row lengths 3, 4, 5, 4, 3. Seven rows give 4, 5, 6, 7, 6, 5, 4.

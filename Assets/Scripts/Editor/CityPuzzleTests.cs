@@ -14,28 +14,48 @@ namespace HexPuzzle.Tests
 
         private static CityPuzzle NewGame() => NewSession().Puzzle;
 
-        private static CityGame SmallTown(string needs)
+        private static CityGame SmallTown(string left, string right, string bottom)
         {
             var level = UnityEngine.ScriptableObject.CreateInstance<CityLevel>();
-            level.map = new[] { "11", "111", "11" };
+            level.map = new[] { "12", "312", "33" };
             level.clues = new[] { "..", "...", ".." };
-            level.districts = new[] { new District { needs = needs } };
-            var game = new CityGame(level);
-            UnityEngine.Object.DestroyImmediate(level);
-            return game;
+            level.districts = new[] { new District { needs = left }, new District { needs = right },
+                new District { needs = bottom } };
+            try { return new CityGame(level); }
+            finally { UnityEngine.Object.DestroyImmediate(level); }
+        }
+
+        [Test]
+        public void RepeatedBuildingRequirementsAreInvalid()
+        {
+            Assert.Throws<System.ArgumentException>(() => SmallTown("HH", "SP", "HPO"));
+        }
+
+        [Test]
+        public void SameDistrictBlocksDuplicatesEvenWhenPlotsDoNotTouch()
+        {
+            var game = NewSession();
+            Assert.IsFalse(game.Puzzle.Cells[1].IsNeighbor(game.Puzzle.Cells[3]));
+            Assert.IsTrue(game.TryPlace(1, 'H', out _));
+            Assert.IsFalse(game.TryPlace(3, 'H', out _));
+            CollectionAssert.AreEqual(new[] { 1 }, game.Blockers);
+            Assert.AreEqual(2, game.Lives);
+            Assert.IsTrue(game.TryMove(1, 3));
+            Assert.AreEqual(1, game.Puzzle.Count(game.Puzzle.DistrictAt(3), 'H'));
         }
 
         [Test]
         public void GroveNeedsTwoDistinctTypes()
         {
-            var puzzle = NewGame();
+            var puzzle = SmallTown("PS", "HS", "HPO").Puzzle;
+            Assert.IsTrue(puzzle.TryPlace(0, 'P', out _));
             Assert.IsTrue(puzzle.TryPlace(1, 'H', out _));
-            Assert.IsTrue(puzzle.TryPlace(3, 'H', out _));
+            Assert.IsTrue(puzzle.TryPlace(2, 'H', out _));
             Assert.IsTrue(puzzle.Pending(0));
-            Assert.IsTrue(puzzle.TryPlace(4, 'S', out _));
+            Assert.IsTrue(puzzle.TryPlace(3, 'S', out _));
             Assert.IsFalse(puzzle.Pending(0));
-            Assert.IsFalse(puzzle.Pending(4));
-            Assert.IsTrue(puzzle.TryPlace(4, '.', out _));
+            Assert.IsFalse(puzzle.Pending(3));
+            Assert.IsTrue(puzzle.TryPlace(3, '.', out _));
             Assert.IsTrue(puzzle.Pending(0));
         }
 
@@ -45,6 +65,7 @@ namespace HexPuzzle.Tests
             var puzzle = NewGame();
             Assert.IsTrue(puzzle.TryPlace(1, 'H', out _));
             Assert.IsTrue(puzzle.Pending(2));
+            StringAssert.Contains("Grove", puzzle.NeighborHint(2));
             Assert.AreNotSame(puzzle.DistrictAt(1), puzzle.DistrictAt(2));
             Assert.IsTrue(puzzle.TryPlace(5, 'P', out _));
             Assert.IsFalse(puzzle.Pending(2));
@@ -53,7 +74,7 @@ namespace HexPuzzle.Tests
         [Test]
         public void BlockedWindmillRejectsMovesAndReplacementsWithoutChangingTheBoard()
         {
-            var game = SmallTown("OSSHHPP");
+            var game = SmallTown("OH", "SH", "SHP");
             Assert.IsTrue(game.TryPlace(0, 'O', out _));
             Assert.IsTrue(game.TryPlace(1, 'S', out _));
             Assert.IsTrue(game.TryPlace(6, 'S', out _));
@@ -74,7 +95,7 @@ namespace HexPuzzle.Tests
         [Test]
         public void MarketAndHouseUpdateWhenNeighborsChange()
         {
-            var puzzle = SmallTown("SHPOHPS").Puzzle;
+            var puzzle = SmallTown("SP", "HO", "HPS").Puzzle;
             Assert.IsTrue(puzzle.TryPlace(0, 'S', out _));
             Assert.IsTrue(puzzle.Pending(0));
             Assert.IsTrue(puzzle.TryPlace(1, 'H', out _));
@@ -89,7 +110,7 @@ namespace HexPuzzle.Tests
         [Test]
         public void SolverRejectsDistrictWithNoGroveForItsHouses()
         {
-            var puzzle = SmallTown("HHHSSSO").Puzzle;
+            var puzzle = SmallTown("HS", "HO", "HSO").Puzzle;
             Assert.AreEqual(0, CityLevelEditor.CountSolutions(puzzle));
             Assert.AreEqual(0, puzzle.Filled);
         }
@@ -98,7 +119,7 @@ namespace HexPuzzle.Tests
         public void DistrictGuidanceDoesNotCostLives()
         {
             var game = NewSession();
-            Assert.IsFalse(game.TryPlace(1, 'O', out string message));
+            Assert.IsFalse(game.TryPlace(5, 'S', out string message));
             Assert.IsNotNull(message);
             Assert.IsTrue(game.TryPlace(13, 'O', out _));
             Assert.IsFalse(game.TryMove(13, 9));
@@ -110,7 +131,7 @@ namespace HexPuzzle.Tests
         [Test]
         public void MatchingNeighborsCostOneLifeAndClearOnNextAction()
         {
-            var game = SmallTown("HHHPSPO");
+            var game = SmallTown("HP", "HS", "HPO");
             Assert.IsTrue(game.TryPlace(1, 'H', out _));
             Assert.IsTrue(game.TryPlace(2, 'H', out _));
             Assert.IsFalse(game.TryPlace(0, 'H', out _));
@@ -123,7 +144,7 @@ namespace HexPuzzle.Tests
         [Test]
         public void WindmillOnlyMarksNeighborsThatLeaveNoRoomForAGrove()
         {
-            var game = SmallTown("HHSSOOP");
+            var game = SmallTown("OH", "SH", "SHP");
             Assert.IsTrue(game.TryPlace(1, 'S', out _));
             Assert.IsTrue(game.TryPlace(2, 'S', out _));
             Assert.IsTrue(game.TryPlace(3, 'H', out _));
@@ -142,8 +163,8 @@ namespace HexPuzzle.Tests
             CollectionAssert.AreEqual(new[] { 0 }, game.Blockers);
             Assert.AreEqual(2, game.Lives);
             Assert.IsTrue(game.TryPlace(13, 'O', out _));
-            Assert.IsFalse(game.TryMove(13, 14));
-            CollectionAssert.AreEqual(new[] { 14 }, game.Blockers);
+            Assert.IsFalse(game.TryMove(13, 16));
+            CollectionAssert.AreEqual(new[] { 16 }, game.Blockers);
             Assert.AreEqual(1, game.Lives);
             Assert.IsFalse(game.Finished);
             Assert.IsFalse(game.TryPlace(17, 'O', out _));
@@ -184,7 +205,7 @@ namespace HexPuzzle.Tests
             var puzzle = NewGame();
             Assert.IsFalse(puzzle.CanPlace(0, '.'));
             Assert.IsFalse(puzzle.CanPlace(13, 'H'));
-            Assert.IsFalse(puzzle.CanPlace(13, 'P'));
+            Assert.IsTrue(puzzle.CanPlace(13, 'P'));
             Assert.IsFalse(puzzle.CanPlace(13, 'S'));
             Assert.IsTrue(puzzle.CanPlace(13, 'O'));
             Assert.AreEqual(4, puzzle.Filled);
@@ -198,11 +219,11 @@ namespace HexPuzzle.Tests
         {
             var puzzle = NewGame();
             Assert.IsFalse(puzzle.TryPlace(1, 'O', out _));
-            Assert.IsFalse(puzzle.TryPlace(14, 'O', out _));
+            Assert.IsFalse(puzzle.TryPlace(16, 'O', out _));
             Assert.IsTrue(puzzle.TryPlace(13, 'O', out _));
             Assert.IsFalse(puzzle.TryPlace(17, 'O', out _));
-            Assert.IsTrue(puzzle.TryPlace(18, 'O', out _));
-            Assert.IsTrue(puzzle.TryPlace(18, '.', out _));
+            Assert.IsFalse(puzzle.TryPlace(18, 'O', out _));
+            Assert.IsTrue(puzzle.TryPlace(13, '.', out _));
             Assert.IsTrue(puzzle.TryPlace(18, 'O', out _));
         }
 
@@ -224,18 +245,17 @@ namespace HexPuzzle.Tests
         {
             var puzzle = NewGame();
             Assert.IsTrue(puzzle.TryPlace(13, 'O', out _));
-            Assert.IsTrue(puzzle.TryPlace(18, 'O', out _));
-            Assert.IsFalse(puzzle.TryMove(13, 17)); // Next to the other windmill.
+            Assert.IsTrue(puzzle.TryPlace(18, 'S', out _));
             Assert.IsFalse(puzzle.TryMove(13, 9));  // Different district.
             Assert.IsFalse(puzzle.TryMove(13, 18)); // Occupied.
             Assert.IsFalse(puzzle.TryMove(13, -1));
-            Assert.IsFalse(puzzle.TryMove(14, 17)); // Fixed shop.
-            Assert.IsFalse(puzzle.TryMove(13, 14));
+            Assert.IsFalse(puzzle.TryMove(16, 17)); // Fixed shop.
+            Assert.IsFalse(puzzle.TryMove(13, 16));
             Assert.IsFalse(puzzle.TryMove(17, 13));
             Assert.AreEqual('O', puzzle.At(13));
-            Assert.AreEqual('S', puzzle.At(14));
+            Assert.AreEqual('S', puzzle.At(16));
             Assert.AreEqual('.', puzzle.At(17));
-            Assert.AreEqual('O', puzzle.At(18));
+            Assert.AreEqual('S', puzzle.At(18));
             Assert.AreEqual(6, puzzle.Filled);
         }
 
@@ -259,7 +279,7 @@ namespace HexPuzzle.Tests
         public void KnownLayoutCompletesTheCity()
         {
             var puzzle = NewGame();
-            const string solution = "PHO" + "HSPH" + "OPHOS" + "HOSP" + "PHO";
+            const string solution = "PSO" + "HOHP" + "OPSOH" + "HOHP" + "SPS";
             for (int i = 0; i < solution.Length; i++)
             {
                 if (!puzzle.IsFixed(i))

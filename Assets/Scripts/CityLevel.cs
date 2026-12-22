@@ -21,7 +21,7 @@ namespace HexPuzzle
     {
         public string name;
         public Color color = Color.white;
-        [Tooltip("One letter per plot. Example: HHPS requires two houses, a grove and a market.")]
+        [Tooltip("One unique letter per plot. HPS requires a house, a grove and a market.")]
         public string needs;
     }
 }

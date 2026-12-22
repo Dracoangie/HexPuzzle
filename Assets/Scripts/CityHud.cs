@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using static HexPuzzle.HudWidgets;
@@ -22,7 +21,7 @@ namespace HexPuzzle
         private readonly Image progressFill;
         private readonly RawImage ghost;
         private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
-        private readonly Dictionary<District, string> goals = new();
+        private readonly Text[] captions = new Text[CityPuzzle.Buildings.Length];
         private readonly RectTransform[] markers;
         private static readonly string[] Names = { "House", "Grove", "Market", "Windmill" };
 
@@ -52,7 +51,6 @@ namespace HexPuzzle
             for (int i = 0; i < 3; i++)
                 Card(pause.transform, Ink, .28f, .29f + i * .17f, .44f, .073f, 4, 0).raycastTarget = false;
 
-            foreach (var area in level.districts) goals[area] = Describe(area);
             bubble = Card(safe, Paper, 0, 0, 1, 1, 20).rectTransform;
             bubble.name = "Plot details";
             hint = Label(bubble, "", Ink, .03f, .06f, .94f, .88f, 17);
@@ -68,7 +66,9 @@ namespace HexPuzzle
                 var input = slot.gameObject.AddComponent<BuildingInput>();
                 input.Board = board;
                 input.Building = type;
-                Model(slot.transform, previews, type);
+                var icon = Box(slot.transform, "Building", .04f, .26f, .92f, .73f);
+                Model(icon, previews, type);
+                captions[i] = Label(slot.transform, Names[i], Ink, .03f, .04f, .94f, .24f, 15);
             }
 
             var preview = Box(root.transform, "Drag preview", .5f, .5f, 0, 0);
@@ -101,17 +101,43 @@ namespace HexPuzzle
             markers[index].anchorMin = markers[index].anchorMax = position;
         }
 
-        private static string Describe(District area)
+        private string ShowDistrict(CityPuzzle puzzle, int plot, char choice)
         {
-            var types = new List<string>();
+            var district = plot >= 0 ? puzzle.DistrictAt(plot) : null;
+            int built = 0;
             for (int i = 0; i < Names.Length; i++)
             {
-                int count = 0;
-                foreach (char type in area.needs)
-                    if (type == CityPuzzle.Buildings[i]) count++;
-                if (count > 0) types.Add(count == 1 ? Names[i] : $"{count} {Names[i]}s");
+                char type = CityPuzzle.Buildings[i];
+                string caption = Names[i];
+                Color color = tints[i];
+                if (district != null)
+                {
+                    if (!district.needs.Contains(type))
+                    {
+                        caption = "Not used";
+                        color = new Color32(222, 219, 211, 255);
+                    }
+                    else if (puzzle.Count(district, type) > 0)
+                    {
+                        caption = "Built";
+                        color = Mint;
+                        built++;
+                    }
+                    else caption = "Needed";
+                }
+                captions[i].text = caption;
+                choices[i].color = choice == type && district == null ? Mint : color;
             }
-            return area.name + "   /   " + string.Join("  ·  ", types);
+
+            if (district == null)
+                return CityPuzzle.Requirement(choice) ?? "Tap a plot to see which buildings are needed.";
+
+            string title = $"{district.name}   ·   {built}/{district.needs.Length} built";
+            if (choice != CityPuzzle.Empty) return title + "\n" + CityPuzzle.Requirement(choice);
+            char building = puzzle.At(plot);
+            if (building == CityPuzzle.Empty) return title + "\nNo repeats within a district";
+            string name = Names[CityPuzzle.Buildings.IndexOf(building)];
+            return $"{title}\n{name} · {puzzle.NeighborHint(plot)}";
         }
 
         public Rect Layout(float aspect, Rect safePixels)
@@ -125,8 +151,8 @@ namespace HexPuzzle
                 // Leave the full screen height for the island between the controls.
                 float side = Mathf.Min(.27f, .6f / ratio);
                 Place(header, .02f, .97f - side * ratio * .18f, side, side * ratio * .18f);
-                Place(tray, .98f - side, .04f, side, side * ratio * .28f);
-                Place(bubble, .02f, .04f, side, .14f);
+                Place(tray, .98f - side, .04f, side, side * ratio * .34f);
+                Place(bubble, .98f - side, .06f + side * ratio * .34f, side, .16f);
                 return new Rect(bounds.x + (side + .025f) * bounds.width, bounds.y + .025f * bounds.height,
                     (.95f - side * 2) * bounds.width, .95f * bounds.height);
             }
@@ -138,7 +164,7 @@ namespace HexPuzzle
             float trayHeight = Mathf.Min(.17f, ratio * .24f);
             float trayWidth = Mathf.Min(.92f, 3.8f * trayHeight / ratio);
             Place(tray, (1 - trayWidth) / 2, .03f, trayWidth, trayHeight);
-            float infoHeight = Mathf.Min(.073f, .1f * ratio);
+            float infoHeight = Mathf.Min(.09f, .125f * ratio);
             Place(bubble, (1 - width) / 2, trayHeight + .05f, width, infoHeight);
             float bottom = trayHeight + infoHeight + .06f;
             return new Rect(bounds.x + .025f * bounds.width, bounds.y + bottom * bounds.height,
@@ -152,22 +178,8 @@ namespace HexPuzzle
                 hearts[i].color = i < game.Lives ? Coral : new Color32(219, 205, 196, 255);
             progress.text = $"{puzzle.Filled} / {puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
-            for (int i = 0; i < choices.Length; i++)
-                choices[i].color = CityPuzzle.Buildings[i] == choice ? Mint : tints[i];
-
-            string details = CityPuzzle.Requirement(choice) ?? "";
-            if (plot >= 0)
-            {
-                details = goals[puzzle.DistrictAt(plot)];
-                if (choice != CityPuzzle.Empty)
-                    details += $"\n{CityPuzzle.Requirement(choice)}";
-                else if (puzzle.At(plot) != CityPuzzle.Empty)
-                {
-                    string status = puzzle.Pending(plot) ? "Pending" : "Met";
-                    details += $"\n{status} · {CityPuzzle.Requirement(puzzle.At(plot))}";
-                }
-            }
-            bubble.gameObject.SetActive(!game.Finished && (message != null || details.Length > 0));
+            string details = ShowDistrict(puzzle, plot, choice);
+            bubble.gameObject.SetActive(!game.Finished);
             bubble.GetComponent<Image>().color = mistake ? new Color32(255, 213, 207, 255) : Paper;
             hint.color = mistake ? new Color32(153, 34, 57, 255) : Ink;
             hint.text = mistake ? $"−1 ♥   {message}" : message ?? details;

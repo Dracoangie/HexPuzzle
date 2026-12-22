@@ -48,6 +48,8 @@ namespace HexPuzzle
                 int size = districts.Count(d => d == district);
                 if (size == 0 || district.needs?.Length != size || district.needs.Any(c => !Buildings.Contains(c)))
                     throw new ArgumentException($"Check the requirements for {district.name}.");
+                if (district.needs.Distinct().Count() != size)
+                    throw new ArgumentException($"{district.name} cannot require the same building twice.");
             }
 
             plots = Enumerable.Repeat(Empty, Cells.Length).ToArray();
@@ -114,14 +116,26 @@ namespace HexPuzzle
 
         public static string Requirement(char building) => building switch
         {
-            'H' => "House needs a neighboring Grove.",
-            'P' => "Grove needs two different neighboring types.",
-            'S' => "Market needs a neighboring House.",
-            'O' => "Windmill needs a House and a Grove next to it.",
+            'H' => "House · Place next to a Grove.",
+            'P' => "Grove · Touch two different building types.",
+            'S' => "Market · Place next to a House.",
+            'O' => "Windmill · Touch a House and a Grove.",
             _ => null
         };
 
         public bool Pending(int index) => MissingNeighbors(index, out _) > 0;
+
+        public string NeighborHint(int index)
+        {
+            int missing = MissingNeighbors(index, out _);
+            if (missing == 0) return "All neighbor needs met";
+            if (plots[index] == 'P')
+                return missing == 2 ? "Needs 2 different neighbor types" : "Needs 1 more type of neighbor";
+            if (missing == 2) return "Needs a House and a Grove nearby";
+            bool needsGrove = plots[index] == 'H' ||
+                (plots[index] == 'O' && neighbors[index].Any(i => plots[i] == 'H'));
+            return needsGrove ? "Needs a Grove next door" : "Needs a House next door";
+        }
 
         private int MissingNeighbors(int index, out int spaces)
         {
@@ -161,12 +175,11 @@ namespace HexPuzzle
             if (building == Empty) return null;
             var district = districts[index];
             if (!district.needs.Contains(building)) return "Not needed in this district.";
-            if (Count(district, building) >= district.needs.Count(c => c == building))
+            for (int i = 0; i < plots.Length; i++)
             {
-                if (blockers != null)
-                    for (int i = 0; i < plots.Length; i++)
-                        if (districts[i] == district && plots[i] == building) blockers.Add(i);
-                return "District quota already met.";
+                if (districts[i] != district || plots[i] != building) continue;
+                blockers?.Add(i);
+                return "Only one of each building per district.";
             }
 
             string error = null;
