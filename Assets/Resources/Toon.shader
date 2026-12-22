@@ -10,6 +10,7 @@ Shader "HexPuzzle/Toon"
         [HideInInspector] _Trails("Dirt trails", 2D) = "black" {}
         [HideInInspector] _TrailScale("Trail scale", Float) = 0
         [HideInInspector] _ErrorFlash("Error flash", Float) = 0
+        [HideInInspector] _Preview("Placement preview", Float) = 0
     }
     SubShader
     {
@@ -35,6 +36,7 @@ Shader "HexPuzzle/Toon"
                 half _Threshold;
                 float _TrailScale;
                 half _ErrorFlash;
+                half _Preview;
             CBUFFER_END
 
             struct Varyings
@@ -96,6 +98,7 @@ Shader "HexPuzzle/Toon"
                 #elif defined(_LANDSCAPE)
                     color *= input.pigment;
                 #endif
+                color = lerp(color, half3(.39, 1, .8) * tint, .46h * _Preview);
                 color = lerp(color, half3(1, .035, .055) * tint, _ErrorFlash);
                 return half4(color, 1);
             }

@@ -159,7 +159,9 @@ namespace HexPuzzle
             if (plot >= 0)
             {
                 details = goals[puzzle.DistrictAt(plot)];
-                if (puzzle.At(plot) != CityPuzzle.Empty)
+                if (choice != CityPuzzle.Empty)
+                    details += $"\n{CityPuzzle.Requirement(choice)}";
+                else if (puzzle.At(plot) != CityPuzzle.Empty)
                 {
                     string status = puzzle.Pending(plot) ? "Pending" : "Met";
                     details += $"\n{status} · {CityPuzzle.Requirement(puzzle.At(plot))}";
@@ -187,8 +189,10 @@ namespace HexPuzzle
             ghost.enabled = true;
         }
 
-        public void MovePreview(Vector2 point)
+        public void MovePreview(Vector2 point, bool visible)
         {
+            ghost.enabled = visible;
+            if (!visible) return;
             ghost.rectTransform.position = point + Vector2.up * (32 * ghost.canvas.scaleFactor);
         }
 

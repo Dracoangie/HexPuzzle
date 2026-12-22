@@ -4,6 +4,21 @@ namespace HexPuzzle
 {
     public static class BuildingPreviews
     {
+        public static GameObject CreateGhost(IslandKit kit, char type, Transform parent)
+        {
+            var ghost = Object.Instantiate(kit.Building(type), parent, false);
+            ghost.name = "Placement preview";
+            foreach (var collider in ghost.GetComponentsInChildren<Collider>(true))
+                collider.enabled = false;
+
+            var tint = new MaterialPropertyBlock();
+            tint.SetFloat("_Preview", 1f);
+            foreach (var part in ghost.GetComponentsInChildren<MeshRenderer>(true))
+                part.SetPropertyBlock(tint);
+            ghost.SetActive(false);
+            return ghost;
+        }
+
         // Share one preview strip. Refill it if the mobile graphics context is lost.
         public static void Render(CityModels models, RenderTexture strip)
         {

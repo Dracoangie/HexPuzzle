@@ -22,6 +22,9 @@ namespace HexPuzzle
         private PlotView[] tiles;
         private int selected = -1;
         private BuildingInput dragging;
+        private readonly Dictionary<char, GameObject> previews = new();
+        private GameObject preview;
+        private MeshRenderer[] hiddenParts;
         private char selectedType = CityPuzzle.Empty;
         private int pointerId;
         private Rect lastSafeArea;
@@ -129,7 +132,8 @@ namespace HexPuzzle
             for (int i = 0; i < tiles.Length; i++)
             {
                 Vector3 corner = tiles[i].transform.position + new Vector3(.54f, .4f, -.4f);
-                bool visible = Puzzle.Pending(i) && (dragging == null || dragging.PlotIndex != i);
+                bool visible = Puzzle.Pending(i) && (dragging == null || dragging.PlotIndex != i)
+                    && (i != selected || preview == null || !preview.activeSelf);
                 hud.ShowPending(i, visible, boardCamera.WorldToViewportPoint(corner));
             }
         }
@@ -192,16 +196,65 @@ namespace HexPuzzle
             bool moving = from >= 0;
             if (moving) tiles[from].Occupant.SetActive(false);
             ClearSelection();
-            char type = moving ? Puzzle.At(from) : source.Building;
-            hud.Refresh(game, -1, type);
-            hud.BeginPreview(type);
+            selectedType = moving ? Puzzle.At(from) : source.Building;
+            if (!previews.TryGetValue(selectedType, out preview))
+            {
+                preview = BuildingPreviews.CreateGhost(models.Kit, selectedType, board);
+                previews.Add(selectedType, preview);
+            }
+            hud.Refresh(game, -1, selectedType);
+            hud.BeginPreview(selectedType);
             PreviewDrag(source, data);
+        }
+
+        private static int PlotUnderPointer(GameObject hit)
+        {
+            var input = hit == null ? null : hit.GetComponentInParent<BuildingInput>();
+            return input == null ? -1 : input.PlotIndex;
         }
 
         public void PreviewDrag(BuildingInput source, PointerEventData data)
         {
-            if (dragging == source && pointerId == data.pointerId)
-                hud.MovePreview(data.position);
+            if (dragging != source || pointerId != data.pointerId) return;
+            int target = PlotUnderPointer(data.pointerCurrentRaycast.gameObject);
+            if (target != selected)
+            {
+                ClearHover();
+                selected = target;
+                if (target >= 0)
+                {
+                    HighlightDistrict(target, true);
+                    ShowPreview(target);
+                }
+                RefreshMarkers();
+                hud.Refresh(game, selected, selectedType);
+            }
+            hud.MovePreview(data.position, !preview.activeSelf);
+        }
+
+        private void ShowPreview(int target)
+        {
+            var tile = tiles[target];
+            if (tile.Occupant != null && target != dragging.PlotIndex)
+            {
+                // Only a tray building can replace an existing, movable building.
+                if (dragging.PlotIndex >= 0 || Puzzle.IsFixed(target)) return;
+                // Leave colliders active so the drop target stays stable.
+                hiddenParts = tile.Occupant.GetComponentsInChildren<MeshRenderer>();
+                foreach (var part in hiddenParts) part.forceRenderingOff = true;
+            }
+            preview.transform.position = tile.anchor.position + Vector3.up * .08f;
+            preview.SetActive(true);
+        }
+
+        private void ClearHover()
+        {
+            if (selected >= 0) HighlightDistrict(selected, false);
+            selected = -1;
+            preview.SetActive(false);
+            if (hiddenParts == null) return;
+            foreach (var part in hiddenParts) part.forceRenderingOff = false;
+            hiddenParts = null;
         }
 
         public void EndDrag(BuildingInput source, PointerEventData data)
@@ -209,8 +262,7 @@ namespace HexPuzzle
             if (dragging != source || pointerId != data.pointerId) return;
             StopDrag();
             var hit = data.pointerCurrentRaycast.gameObject;
-            var input = hit == null ? null : hit.GetComponentInParent<BuildingInput>();
-            int target = input == null ? -1 : input.PlotIndex;
+            int target = PlotUnderPointer(hit);
             int from = source.PlotIndex;
             if (from >= 0 && hud.IsTray(hit))
                 Build(from, CityPuzzle.Empty);
@@ -231,6 +283,8 @@ namespace HexPuzzle
         private void StopDrag()
         {
             if (dragging == null) return;
+            ClearHover();
+            preview = null;
             if (dragging.PlotIndex >= 0) tiles[dragging.PlotIndex].Occupant.SetActive(true);
             dragging = null;
             hud.HidePreview();

@@ -5,6 +5,8 @@ Choose **Play** to enter the town or **How to play** to review the rules.
 Open `Assets/Scenes/SampleScene.unity` directly to test the puzzle without the menu.
 
 Drag a building from the bottom tray onto a plot, or tap the two in either order.
+During a drag, the district and neighboring plots light up. A mint-tinted model
+previews the placement or replacement. Fixed clues stay visible. Rules are checked on drop.
 The tray offers House, Grove, Market and Windmill. The game checks placements
 when you release the building or finish tapping. Invalid moves leave the board unchanged.
 The castle, ramparts and harbor are scenery. Only the colored plots count toward the puzzle.
