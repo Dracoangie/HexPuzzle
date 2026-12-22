@@ -112,18 +112,25 @@ namespace HexPuzzle
         private void Riverside()
         {
             Trails = new TrailMap();
-            var road = new List<Vector3>();
-            Curve(road, new(0, 4.66f), new(-.36f, 3.92f), new(-.82f, 3.04f),
-                new(-.42f, 2.19f), new(-.86f, 1.14f), new(-.86f, -.06f),
-                new(-.12f, -1.06f), new(.02f, -1.98f), new(.76f, -2.94f), new(.48f, -3.94f));
-            Trails.Add(road, .19f);
-            var lane = new List<Vector3>();
-            Curve(lane, new(-2.62f, -1.65f), new(-1.77f, -2.33f),
-                new(-.8f, -2.1f), new(.13f, -2.02f), new(.87f, -1.56f));
-            Trails.Add(lane, .15f);
+            // Hex corners lie on half-column intervals. Turn only at corners,
+            // starting at the castle gate and ending halfway along the harbor edge.
+            float halfWidth = Mathf.Sqrt(3f) / 2;
+            Vector3 Point(float column, float z) => new(column * halfWidth, 0, z);
+            var junction = Point(0, -2);
+            var road = new List<Vector3>
+            {
+                Point(0, 4.5f), Point(0, 4), Point(-1, 3.5f), Point(-1, 2.5f),
+                Point(0, 2), Point(0, 1), Point(-1, .5f), Point(-1, -.5f),
+                Point(0, -1), junction, Point(1, -2.5f), Point(1, -3.5f), Point(.5f, -3.75f)
+            };
+            var lane = new List<Vector3> { Point(-3, -2.5f), Point(-2, -2), Point(-1, -2.5f), junction };
+            Trails.Add(road, .12f);
+            Trails.Add(lane, .095f);
 
-            Curve(stream, new(-3.55f, .93f), new(-2.7f, .49f), new(-1.82f, .87f),
-                new(-.86f, .62f), new(.13f, .85f), new(1.04f, .54f),
+            // Center the crossing on the straight edge between the two middle plots.
+            var bridge = Point(-1, .1f);
+            Curve(stream, new(-3.55f, .93f), new(-2.7f, .49f), new(-1.92f, .59f),
+                new(bridge.x, bridge.z), new(.13f, .46f), new(1.04f, .54f),
                 new(1.9f, .94f), new(2.82f, .78f), new(3.55f, .99f));
             Strip(stream, .41f, .214f, Paint(213, 192, 132));
             Strip(stream, .32f, .22f, Paint(83, 177, 201));
@@ -135,7 +142,6 @@ namespace HexPuzzle
                 Block(point, Vector3.right * .052f, .012f, .225f, .229f, Paint(184, 232, 224));
             }
 
-            var bridge = new Vector3(-.86f, 0, .62f);
             for (int i = -3; i <= 3; i++)
                 Block(bridge + Vector3.forward * (.105f * i), Vector3.right * .25f,
                     .049f, .225f, .275f, i % 2 == 0 ? Paint(175, 111, 63) : Paint(218, 156, 93));
@@ -150,12 +156,12 @@ namespace HexPuzzle
 
         private void Gravel(List<Vector3> samples)
         {
-            // Sparse pairs of pebbles embedded in the worn shoulders.
-            for (int i = 3; i < samples.Count - 1; i += 4)
+            // Keep each pair on a straight stretch, away from the turns.
+            for (int i = 1; i < samples.Count; i++)
             {
-                var tangent = (samples[i + 1] - samples[i - 1]).normalized;
+                var tangent = (samples[i] - samples[i - 1]).normalized;
                 var side = Vector3.Cross(tangent, Vector3.up);
-                var p = samples[i] + side * (i % 8 == 3 ? -.12f : .11f);
+                var p = (samples[i - 1] + samples[i]) * .5f + side * (i % 2 == 0 ? -.07f : .07f);
                 if (Near(stream, p, .4f)) continue;
                 Block(p, tangent * .038f, .021f, .185f, .213f, Paint(175, 125, 73));
                 Block(p + tangent * .07f + side * .04f, tangent * .021f, .015f,
@@ -163,7 +169,7 @@ namespace HexPuzzle
             }
         }
 
-        // Catmull-Rom interpolation keeps each path on its chosen waypoints.
+        // Catmull-Rom interpolation smooths the stream between waypoints.
         private static void Curve(List<Vector3> samples, params Vector2[] points)
         {
             for (int i = 0; i < points.Length - 1; i++)
