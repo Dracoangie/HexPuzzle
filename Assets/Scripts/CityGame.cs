@@ -6,15 +6,16 @@ namespace HexPuzzle
     public class CityGame
     {
         public const int StartingLives = 3;
-        public int Lives { get; private set; } = StartingLives;
+        public int Lives { get; private set; }
         public CityPuzzle Puzzle { get; }
         public bool Lost => Lives == 0;
         public bool Finished => Lost || Puzzle.Complete;
         private readonly List<int> blockers = new();
         public IReadOnlyList<int> Blockers => blockers;
 
-        public CityGame(CityLevel level)
+        public CityGame(CityLevel level, int lives = StartingLives)
         {
+            Lives = lives;
             Puzzle = new CityPuzzle(level);
         }
 

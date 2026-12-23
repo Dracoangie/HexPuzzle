@@ -3,7 +3,10 @@
 Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.7f1 and press **Play**.
 Choose **Play** to pick a level or **How to play** to review the rules.
 All three levels are available from the start. Use **Main menu** and then **Play**
-to switch levels. Restarting keeps the selected level.
+to switch levels. Each level saves its unfinished board and remaining hearts locally.
+Restarting or running out of hearts clears that attempt. Each heart left at victory
+earns one star. The level menu keeps your best result, even after a replay.
+Choose **Next level** after a win to continue in menu order.
 
 | Level | Plots | Districts | Fixed buildings |
 | --- | ---: | ---: | ---: |

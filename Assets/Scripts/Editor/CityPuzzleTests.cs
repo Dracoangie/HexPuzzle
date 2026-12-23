@@ -14,6 +14,46 @@ namespace HexPuzzle.Tests
 
         private static CityPuzzle NewGame() => NewSession().Puzzle;
 
+        [Test]
+        public void ProgressRestoresHeartsAndPlotsAndKeepsTheBestWin()
+        {
+            var level = UnityEngine.Object.Instantiate(
+                AssetDatabase.LoadAssetAtPath<CityLevel>("Assets/Levels/New Beginnings.asset"));
+            level.name = System.Guid.NewGuid().ToString();
+            try
+            {
+                var game = new CityGame(level);
+                Assert.IsTrue(game.TryPlace(1, 'H', out _));
+                Assert.IsFalse(game.TryPlace(3, 'H', out _));
+                LevelProgress.Save(level, game);
+                var resumed = LevelProgress.Resume(level);
+                Assert.AreEqual(2, resumed.Lives);
+                Assert.AreEqual('H', resumed.Puzzle.At(1));
+                Assert.AreEqual(0, LevelProgress.Stars(level));
+                for (int i = 0; i < 2; i++) resumed.TryPlace(3, 'H', out _);
+                Assert.IsTrue(resumed.Lost);
+                LevelProgress.Save(level, resumed);
+                Assert.AreEqual(4, LevelProgress.Resume(level).Puzzle.Filled);
+
+                const string solution = "PSOHOHPOPSOHHOHPSPS";
+                foreach (int lives in new[] { 2, 3, 1 })
+                {
+                    var run = new CityGame(level, lives);
+                    for (int i = 0; i < solution.Length; i++)
+                        if (!run.Puzzle.IsFixed(i)) Assert.IsTrue(run.TryPlace(i, solution[i], out _));
+                    LevelProgress.Save(level, run);
+                    Assert.AreEqual(lives == 2 ? 2 : 3, LevelProgress.Stars(level));
+                    Assert.AreEqual(4, LevelProgress.Resume(level).Puzzle.Filled);
+                }
+            }
+            finally
+            {
+                UnityEngine.PlayerPrefs.DeleteKey("level." + level.name);
+                UnityEngine.PlayerPrefs.DeleteKey("level." + level.name + ".stars");
+                UnityEngine.Object.DestroyImmediate(level);
+            }
+        }
+
         private static CityGame SmallTown(string left, string right, string bottom)
         {
             var level = UnityEngine.ScriptableObject.CreateInstance<CityLevel>();

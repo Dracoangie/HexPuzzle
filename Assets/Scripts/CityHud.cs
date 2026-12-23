@@ -84,7 +84,7 @@ namespace HexPuzzle
             ghost.raycastTarget = false;
             ghost.enabled = false;
 
-            menu = new CityMenu(root.transform, reset, angle, changeTilt);
+            menu = new CityMenu(root.transform, reset, angle, changeTilt, board.NextLevel);
         }
 
         public void OpenMenu(CityGame game) => menu.Open(game);
@@ -179,8 +179,8 @@ namespace HexPuzzle
                 bool wide = ratio >= 1.65f;
                 float right = .985f - width;
                 Place(header, wide ? .015f : right, .90f, width, .08f);
-                Place(tray, right, .025f, width, .125f);
-                Place(bubble, right, .165f, width, .115f);
+                Place(tray, right, .065f, width, .125f);
+                Place(bubble, right, .205f, width, .115f);
                 float margin = width + .025f;
                 float left = wide ? margin : 0;
                 return new Rect(bounds.x + left * bounds.width, bounds.y,
@@ -192,15 +192,15 @@ namespace HexPuzzle
             float bottom;
             if (ratio >= .85f)
             {
-                Place(bubble, .02f, .025f, .45f, .115f);
-                Place(tray, .49f, .025f, .49f, .115f);
-                bottom = .15f;
+                Place(bubble, .02f, .055f, .45f, .115f);
+                Place(tray, .49f, .055f, .49f, .115f);
+                bottom = .18f;
             }
             else
             {
-                Place(tray, .14f, .02f, .72f, .19f * ratio);
-                Place(bubble, .14f, .03f + .19f * ratio, .72f, .13f * ratio);
-                bottom = .04f + .32f * ratio;
+                Place(tray, .14f, .05f, .72f, .19f * ratio);
+                Place(bubble, .14f, .06f + .19f * ratio, .72f, .13f * ratio);
+                bottom = .07f + .32f * ratio;
             }
             return new Rect(bounds.x, bounds.y + bottom * bounds.height,
                 bounds.width, (top - bottom - .01f) * bounds.height);

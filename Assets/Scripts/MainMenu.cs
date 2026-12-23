@@ -57,13 +57,19 @@ namespace HexPuzzle
                 var level = levels[i];
                 var row = Card(selector, Mint, .07f, .8f - (i + 1) * step, .86f, step * .87f, 20, 5);
                 row.name = level.title;
-                Clickable(row, () => HexBoardView.LoadLevel(level));
+                int index = i;
+                Clickable(row, () => HexBoardView.LoadLevel(levels, index));
                 var badge = Card(row.transform, Honey, .035f, .16f, .14f, .68f, 12, 0);
                 Label(badge.transform, (i + 1).ToString(), Ink, 0, 0, 1, 1, 24);
-                Label(row.transform, level.title, Ink, .22f, .45f, .74f, .47f, 21, TextAnchor.MiddleLeft);
+                Label(row.transform, level.title, Ink, .21f, .45f, .54f, .47f, 21, TextAnchor.MiddleLeft);
                 int plots = string.Concat(level.map).Length;
                 Label(row.transform, $"{plots} plots  ·  {level.districts.Length} districts", Ink,
-                    .22f, .09f, .74f, .34f, 14, TextAnchor.MiddleLeft);
+                    .21f, .09f, .54f, .34f, 14, TextAnchor.MiddleLeft);
+                int stars = LevelProgress.Stars(level);
+                var score = Card(row.transform, Ink, .76f, .26f, .21f, .48f, 10, 0);
+                for (int star = 0; star < CityGame.StartingLives; star++)
+                    Label(score.transform, "★", star < stars ? Honey : new Color32(115, 107, 124, 255),
+                        .05f + star * .3f, .05f, .3f, .9f, 18);
             }
             MenuButton(selector, "Back", Honey, () => overlay.gameObject.SetActive(false), .26f, .045f, .48f, .115f);
             overlay.gameObject.SetActive(false);

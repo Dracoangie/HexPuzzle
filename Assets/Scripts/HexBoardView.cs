@@ -34,24 +34,33 @@ namespace HexPuzzle
         private Rect viewport;
         private float lastAspect;
 
-        private static CityLevel pendingLevel;
+        private static CityLevel[] pendingLevels;
+        private static int pendingIndex;
+        public System.Action NextLevel { get; private set; }
 
-        public static void LoadLevel(CityLevel selectedLevel)
+        public static void LoadLevel(CityLevel[] levels, int index)
         {
-            pendingLevel = selectedLevel;
+            pendingLevels = levels;
+            pendingIndex = index;
             SceneManager.LoadScene("SampleScene");
         }
 
         private void Start()
         {
             // Opening the scene directly uses the level assigned in the Inspector.
-            if (pendingLevel != null) level = pendingLevel;
-            pendingLevel = null;
+            if (pendingLevels != null)
+            {
+                var levels = pendingLevels;
+                level = levels[pendingIndex];
+                int next = pendingIndex + 1;
+                if (next < levels.Length) NextLevel = () => LoadLevel(levels, next);
+                pendingLevels = null;
+            }
             boardCamera = GetComponent<Camera>();
             lagoon = gameObject.AddComponent<Lagoon>();
             if (!TryGetComponent<PhysicsRaycaster>(out _))
                 gameObject.AddComponent<PhysicsRaycaster>();
-            game = new CityGame(level);
+            game = LevelProgress.Resume(level);
             models = new CityModels(tileMaterial);
             board = new GameObject("Hex Board").transform;
             tiles = new PlotView[Puzzle.Cells.Length];
@@ -305,6 +314,7 @@ namespace HexPuzzle
                 ClearSelection();
             }
             else ClearSelection(message);
+            LevelProgress.Save(level, game);
         }
 
         private IEnumerator JumpAcross(int from, int to)
@@ -384,6 +394,7 @@ namespace HexPuzzle
         {
             StopDrag();
             game = new CityGame(level);
+            LevelProgress.Save(level, game);
             for (int i = 0; i < tiles.Length; i++)
                 UpdateBuilding(i);
             ClearSelection();

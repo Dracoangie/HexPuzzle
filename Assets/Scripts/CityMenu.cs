@@ -11,14 +11,15 @@ namespace HexPuzzle
     {
         private readonly RectTransform overlay, sheet, tilt, home;
         private readonly Text heading, detail, badge, primaryText, secondaryText;
-        private readonly Action restart;
+        private readonly Action restart, nextLevel;
         private readonly Button replay;
         private bool finished, won;
         public bool Visible => overlay.gameObject.activeSelf;
 
-        public CityMenu(Transform root, Action reset, float angle, Action<float> changeTilt)
+        public CityMenu(Transform root, Action reset, float angle, Action<float> changeTilt, Action next)
         {
             restart = reset;
+            nextLevel = next;
             overlay = Panel(root, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1).rectTransform;
             overlay.name = "Game menu";
             sheet = Card(overlay, Paper, 0, 0, 1, 1, 36, 9).rectTransform;
@@ -56,6 +57,7 @@ namespace HexPuzzle
             replay.gameObject.SetActive(!game.Lost);
             secondaryText.text = won ? "View town" : "Restart";
             primaryText.text = won ? "Play again" : game.Lost ? "Try again" : "Resume";
+            if (won && nextLevel != null) primaryText.text = "Next level";
             Place(home, game.Lost ? .11f : .52f, .08f, game.Lost ? .78f : .38f, .15f);
             overlay.gameObject.SetActive(true);
         }
@@ -63,7 +65,8 @@ namespace HexPuzzle
         private void Primary()
         {
             Close();
-            if (finished) restart();
+            if (won && nextLevel != null) nextLevel();
+            else if (finished) restart();
         }
 
         private void Close() => overlay.gameObject.SetActive(false);
