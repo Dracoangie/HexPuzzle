@@ -63,6 +63,15 @@ namespace HexPuzzle.Tests
         }
 
         [Test]
+        public void BuildingDetailsShaderIsAvailable()
+        {
+            var shader = Resources.Load<Shader>("Details");
+            Assert.AreEqual("HexPuzzle/Details", shader.name);
+            Assert.IsTrue(shader.isSupported);
+            Assert.IsFalse(ShaderUtil.ShaderHasError(shader));
+        }
+
+        [Test]
         public void TrailClearanceLeavesOpeningsWithoutJoiningSeparatePaths()
         {
             var trails = new TrailMap();

@@ -12,6 +12,7 @@ Shader "HexPuzzle/Toon"
         [HideInInspector] _ErrorFlash("Error flash", Float) = 0
         [HideInInspector] _Preview("Placement preview", Float) = 0
         [HideInInspector] _Neighbor("Drag neighbor", Float) = 0
+        [HideInInspector] _Life("Building motion", Vector) = (0,0,0,0)
         [HideInInspector] _Tide("Shallow water motion", Float) = 0
     }
     SubShader
@@ -27,6 +28,7 @@ Shader "HexPuzzle/Toon"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "BuildingMotion.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -41,6 +43,7 @@ Shader "HexPuzzle/Toon"
                 half _Preview;
                 half _Neighbor;
                 half _Tide;
+                float4 _Life;
             CBUFFER_END
 
             struct Varyings
@@ -49,6 +52,7 @@ Shader "HexPuzzle/Toon"
                 float3 world : TEXCOORD0;
                 half3 normal : TEXCOORD1;
                 float2 uv : TEXCOORD2;
+                half sprouts : TEXCOORD4;
                 #if defined(_LANDSCAPE)
                     half3 pigment : COLOR;
                 #endif
@@ -60,6 +64,7 @@ Shader "HexPuzzle/Toon"
             Varyings Vert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, half4 pigment : COLOR)
             {
                 Varyings output;
+                output.sprouts = AnimateBuilding(position, _Life);
                 float tide = _Tide;
                 #if defined(_LANDSCAPE)
                     tide = 1 - pigment.a;
@@ -94,6 +99,7 @@ Shader "HexPuzzle/Toon"
                 half3 tint = lerp(_Shade.rgb, saturate(sun.color), lit);
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
                 half3 color = base * _BaseColor.rgb * tint;
+                color = lerp(color, half3(.28,.65,.085) * tint, input.sprouts);
                 #if defined(_HEX_RIM)
                     // Soft patches of grass continue across neighboring plots.
                     float2 field = input.world.xz * 2.4;

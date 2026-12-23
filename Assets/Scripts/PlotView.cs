@@ -19,6 +19,13 @@ namespace HexPuzzle
         private static readonly int ErrorFlash = Shader.PropertyToID("_ErrorFlash");
         private MaterialPropertyBlock effects;
         private bool highlighted;
+        private BuildingLife life;
+        public bool Working => life != null && life.Working;
+
+        public void SetWorking(bool working, bool celebrate)
+        {
+            life?.SetWorking(working, celebrate);
+        }
 
         private void Awake()
         {
@@ -26,8 +33,11 @@ namespace HexPuzzle
             effects = new MaterialPropertyBlock();
         }
 
-        public void Show(IslandKit kit, char type, bool animate = false)
+        public void Show(CityModels models, char type, bool animate = false)
         {
+            life?.StopEffects();
+            life = null;
+            effects.Clear();
             ClearFlash();
             if (growth != null) StopCoroutine(growth);
             anchor.localScale = restingScale;
@@ -42,10 +52,13 @@ namespace HexPuzzle
             if (instances[index] == null)
             {
                 var parent = fixedBase.activeSelf ? fixedAnchor : anchor;
-                instances[index] = Instantiate(kit.Building(type), parent, false);
+                instances[index] = Instantiate(models.Kit.Building(type), parent, false);
+                instances[index].AddComponent<BuildingLife>().Setup(type, models.Details, effects);
             }
             Occupant = instances[index];
+            life = Occupant.GetComponent<BuildingLife>();
             Occupant.SetActive(true);
+            life.SetWorking(false, false);
             if (animate) growth = StartCoroutine(Grow());
         }
 
@@ -100,7 +113,7 @@ namespace HexPuzzle
             StopCoroutine(flash);
             effects.SetFloat(ErrorFlash, 0);
             foreach (var part in Occupant.GetComponentsInChildren<MeshRenderer>())
-                part.SetPropertyBlock(null);
+                part.SetPropertyBlock(effects);
             flash = null;
         }
     }

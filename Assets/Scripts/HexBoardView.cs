@@ -91,7 +91,15 @@ namespace HexPuzzle
                 FitCamera();
             });
             Layout();
+            RefreshLife(false);
             ClearSelection();
+        }
+
+        // Only committed moves can change the town. Hovering never starts an effect.
+        private void RefreshLife(bool celebrate = true)
+        {
+            for (int i = 0; i < tiles.Length; i++)
+                tiles[i].SetWorking(Puzzle.At(i) != CityPuzzle.Empty && !Puzzle.Pending(i), celebrate);
         }
 
         private void HighlightDistrict(int index, bool active)
@@ -313,9 +321,14 @@ namespace HexPuzzle
             else if (game.TryMove(from, target, out string message))
             {
                 bool exchanged = Puzzle.At(from) != CityPuzzle.Empty;
+                bool movingWorked = tiles[from].Working;
+                bool returningWorked = tiles[target].Working;
                 UpdateBuilding(from);
                 UpdateBuilding(target, !exchanged);
+                tiles[target].SetWorking(movingWorked, false);
+                tiles[from].SetWorking(returningWorked, false);
                 if (exchanged) StartCoroutine(JumpAcross(from, target));
+                else RefreshLife();
                 ClearSelection();
             }
             else ClearSelection(message);
@@ -362,6 +375,7 @@ namespace HexPuzzle
             outgoing.localScale = outgoingScale;
             returning.localScale = returningScale;
             swapping = false;
+            RefreshLife();
             RefreshMarkers();
         }
 
@@ -378,7 +392,10 @@ namespace HexPuzzle
         private void Build(int index, char type)
         {
             if (game.TryPlace(index, type, out string message))
+            {
                 UpdateBuilding(index, true);
+                RefreshLife();
+            }
             ClearSelection(message);
         }
 
@@ -403,7 +420,7 @@ namespace HexPuzzle
 
         private void UpdateBuilding(int index, bool animate = false)
         {
-            tiles[index].Show(models.Kit, Puzzle.At(index), animate);
+            tiles[index].Show(models, Puzzle.At(index), animate);
         }
 
         public void OpenMenu()
@@ -421,6 +438,7 @@ namespace HexPuzzle
             LevelProgress.Save(level, game);
             for (int i = 0; i < tiles.Length; i++)
                 UpdateBuilding(i);
+            RefreshLife(false);
             ClearSelection();
         }
 

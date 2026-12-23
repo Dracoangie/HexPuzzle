@@ -41,6 +41,9 @@ after a swap. A refused swap leaves both buildings in place and costs no life.
 Drop a new building onto an existing one to replace it. Round bases mark fixed clues.
 Buildings grow from the ground when built or moved to an empty plot. When swapped,
 the two buildings jump past each other and land on opposite plots.
+Meeting a building's neighbor requirements triggers a short golden pulse and starts
+its idle animation. Removing the required neighbors fades the animation out.
+Restoring a saved town resumes activity without replaying the pulse.
 Each game starts with three lives. Losing a heart shakes the HUD and flashes it red
 along with the buildings blocking the move.
 One blocked action costs one heart, even when several buildings flash.

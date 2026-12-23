@@ -8,6 +8,8 @@ namespace HexPuzzle
         {
             var ghost = Object.Instantiate(kit.Building(type), parent, false);
             ghost.name = "Placement preview";
+            var mill = ghost.GetComponentInChildren<Windmill>();
+            if (mill != null) mill.Speed = 0;
             foreach (var collider in ghost.GetComponentsInChildren<Collider>(true))
                 collider.enabled = false;
 

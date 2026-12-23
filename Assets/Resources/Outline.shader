@@ -4,6 +4,7 @@ Shader "HexPuzzle/Outline"
     {
         _Ink("Ink", Color) = (.25,.19,.31,1)
         _Width("Width at 540 px", Range(0,4)) = 1.55
+        [HideInInspector] _Life("Building motion", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -17,14 +18,17 @@ Shader "HexPuzzle/Outline"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "BuildingMotion.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Ink;
                 float _Width;
+                float4 _Life;
             CBUFFER_END
 
             float4 Vert(float3 position : POSITION, float3 smoothNormal : TEXCOORD2) : SV_POSITION
             {
+                AnimateBuilding(position, _Life);
                 float4 clipPos = TransformObjectToHClip(position);
                 float3 normal = TransformObjectToWorldNormal(smoothNormal, false);
                 float2 direction = TransformWorldToViewDir(normal).xy;

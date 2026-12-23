@@ -7,6 +7,7 @@ namespace HexPuzzle
     public class CityModels
     {
         public readonly IslandKit Kit = Resources.Load<IslandKit>("IslandKit");
+        public readonly Material Details = new(Resources.Load<Shader>("Details"));
         private readonly MaterialPropertyBlock properties = new();
         private readonly Material tile, landscape;
         private readonly List<Mesh> islandMeshes = new();
@@ -89,6 +90,7 @@ namespace HexPuzzle
 
         public void Dispose()
         {
+            Object.Destroy(Details);
             Object.Destroy(landscape);
             Object.Destroy(tile);
             Object.Destroy(trails);
