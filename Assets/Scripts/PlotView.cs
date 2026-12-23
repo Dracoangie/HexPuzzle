@@ -17,8 +17,14 @@ namespace HexPuzzle
         private Coroutine growth;
         private Vector3 restingScale;
         private static readonly int ErrorFlash = Shader.PropertyToID("_ErrorFlash");
+        private MaterialPropertyBlock effects;
+        private bool highlighted;
 
-        private void Awake() => restingScale = anchor.localScale;
+        private void Awake()
+        {
+            restingScale = anchor.localScale;
+            effects = new MaterialPropertyBlock();
+        }
 
         public void Show(IslandKit kit, char type, bool animate = false)
         {
@@ -64,18 +70,27 @@ namespace HexPuzzle
             flash = StartCoroutine(Flash());
         }
 
+        public void HighlightNeighbor(bool active)
+        {
+            if (Occupant == null || highlighted == active) return;
+            highlighted = active;
+            effects.SetFloat("_Neighbor", active ? 1f : 0f);
+            foreach (var part in Occupant.GetComponentsInChildren<MeshRenderer>())
+                part.SetPropertyBlock(effects);
+        }
+
         private IEnumerator Flash()
         {
             var parts = Occupant.GetComponentsInChildren<MeshRenderer>();
-            var properties = new MaterialPropertyBlock();
             for (float t = 0; t < .7f; t += Time.unscaledDeltaTime)
             {
                 float strength = 1f - Mathf.SmoothStep(0, 1, (t - .25f) / .45f);
-                properties.SetFloat(ErrorFlash, strength);
-                foreach (var part in parts) part.SetPropertyBlock(properties);
+                effects.SetFloat(ErrorFlash, strength);
+                foreach (var part in parts) part.SetPropertyBlock(effects);
                 yield return null;
             }
-            foreach (var part in parts) part.SetPropertyBlock(null);
+            effects.SetFloat(ErrorFlash, 0);
+            foreach (var part in parts) part.SetPropertyBlock(effects);
             flash = null;
         }
 
@@ -83,6 +98,7 @@ namespace HexPuzzle
         {
             if (flash == null) return;
             StopCoroutine(flash);
+            effects.SetFloat(ErrorFlash, 0);
             foreach (var part in Occupant.GetComponentsInChildren<MeshRenderer>())
                 part.SetPropertyBlock(null);
             flash = null;

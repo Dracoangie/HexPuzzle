@@ -6,7 +6,7 @@ namespace HexPuzzle
 {
     public class CityPuzzle
     {
-        public const string Buildings = "HPSO";
+        public const string Buildings = "HPSOFC";
         public const char Empty = '.';
         public HexCell[] Cells { get; }
         public int Filled { get; private set; }
@@ -116,24 +116,40 @@ namespace HexPuzzle
             'P' => "Grove · Touch two different building types.",
             'S' => "Market · Place next to a House.",
             'O' => "Windmill · Touch a House and a Grove.",
+            'F' => "Farm · Place next to a Windmill.",
+            'C' => "Church · Touch three Houses.",
             _ => null
         };
 
         // The HUD and the solver use the same set of qualifying neighbor types.
-        public static (string types, int required) NeighborRule(char building) => building switch
+        public static (string types, int required) NeighborRule(char building, string available = Buildings) => building switch
         {
             'H' => ("P", 1),
-            'P' => ("HSO", 2),
+            'P' => (available == Buildings ? "HSOFC" : available.Replace("P", ""), 2),
             'S' => ("H", 1),
             'O' => ("HP", 2),
+            'F' => ("O", 1),
+            'C' => ("HHH", 3),
             _ => ("", 0)
         };
 
-        public bool HasNeighbor(int index, char type)
+        public bool HasNeighbor(int index, char type, int count = 1, int swapFrom = -1)
         {
             foreach (int i in neighbors[index])
-                if (plots[i] == type) return true;
+            {
+                char neighbor = i == swapFrom ? plots[index] : plots[i];
+                if (neighbor == type && --count == 0) return true;
+            }
             return false;
+        }
+
+        // Repeated icons each need a separate neighbor, e.g. three houses for a church.
+        public bool MatchesIcon(int index, string types, int slot, int swapFrom = -1)
+        {
+            int count = 1;
+            for (int i = 0; i < slot; i++)
+                if (types[i] == types[slot]) count++;
+            return HasNeighbor(index, types[slot], count, swapFrom);
         }
 
         public bool Pending(int index) => MissingNeighbors(index, out _) > 0;
@@ -145,8 +161,8 @@ namespace HexPuzzle
                 if (plots[i] == Empty) spaces++;
 
             var (types, required) = NeighborRule(plots[index]);
-            foreach (char type in types)
-                if (HasNeighbor(index, type)) required--;
+            for (int i = 0; i < types.Length; i++)
+                if (MatchesIcon(index, types, i)) required--;
             return Math.Max(0, required);
         }
 

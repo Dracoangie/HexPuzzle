@@ -102,12 +102,17 @@ namespace HexPuzzle
                 var area = Puzzle.DistrictAt(i);
                 bool neighbor = Puzzle.Cells[index].IsNeighbor(Puzzle.Cells[i]);
                 if (area != district && !neighbor) continue;
+                if (neighbor) tiles[i].HighlightNeighbor(active && dragging != null);
                 Color color = area.color;
                 if (active)
                 {
-                    if (area == district) color = new Color32(104, 207, 246, 255);
-                    if (i == index) color = Color.Lerp(color, Color.white, .65f);
-                    else if (neighbor) color = Color.Lerp(color, Color.white, .32f);
+                    bool hovering = dragging != null;
+                    bool blue = hovering ? neighbor : area == district;
+                    bool glow = hovering ? area == district : neighbor;
+                    if (blue) color = new Color32(104, 207, 246, 255);
+                    Color light = hovering ? new Color32(255, 247, 178, 255) : Color.white;
+                    if (i == index) color = Color.Lerp(color, light, .65f);
+                    else if (glow) color = Color.Lerp(color, light, hovering ? .38f : .32f);
                 }
                 models.PaintTile(tiles[i].ground, color);
             }
@@ -326,7 +331,7 @@ namespace HexPuzzle
             Vector3 start = returning.position, end = outgoing.position;
             Vector3 side = Vector3.Cross(end - start, Vector3.up).normalized;
             if (side.z < 0) side = -side;
-            const float duration = .52f;
+            const float duration = .26f;
             for (float time = 0; time < duration; time += Time.unscaledDeltaTime)
             {
                 float t = time / duration;
@@ -335,8 +340,27 @@ namespace HexPuzzle
                 returning.position = Vector3.Lerp(end, start, t) + arc * (Vector3.up * .52f - side * .52f);
                 yield return null;
             }
+            // Compress on contact, then spring up once and settle.
+            Vector3 outgoingScale = outgoing.localScale;
+            Vector3 returningScale = returning.localScale;
+            const float landing = .14f;
+            for (float time = 0; time < landing; time += Time.unscaledDeltaTime)
+            {
+                float t = time / landing;
+                float spring = Mathf.Sin(2 * Mathf.PI * t) * (1 - t);
+                float width = 1 + .085f * spring;
+                var stretch = new Vector3(width, 1 - .16f * spring, width);
+                var lift = Vector3.up * (.09f * Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.3f, 1, t)));
+                outgoing.position = end + lift;
+                returning.position = start + lift;
+                outgoing.localScale = Vector3.Scale(outgoingScale, stretch);
+                returning.localScale = Vector3.Scale(returningScale, stretch);
+                yield return null;
+            }
             outgoing.position = end;
             returning.position = start;
+            outgoing.localScale = outgoingScale;
+            returning.localScale = returningScale;
             swapping = false;
             RefreshMarkers();
         }

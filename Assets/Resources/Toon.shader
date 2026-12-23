@@ -11,6 +11,7 @@ Shader "HexPuzzle/Toon"
         [HideInInspector] _TrailScale("Trail scale", Float) = 0
         [HideInInspector] _ErrorFlash("Error flash", Float) = 0
         [HideInInspector] _Preview("Placement preview", Float) = 0
+        [HideInInspector] _Neighbor("Drag neighbor", Float) = 0
         [HideInInspector] _Tide("Shallow water motion", Float) = 0
     }
     SubShader
@@ -38,6 +39,7 @@ Shader "HexPuzzle/Toon"
                 float _TrailScale;
                 half _ErrorFlash;
                 half _Preview;
+                half _Neighbor;
                 half _Tide;
             CBUFFER_END
 
@@ -113,6 +115,7 @@ Shader "HexPuzzle/Toon"
                     color *= input.pigment;
                 #endif
                 color = lerp(color, half3(.39, 1, .8) * tint, .46h * _Preview);
+                color = lerp(color, half3(.13, .63, .96) * tint, .32h * _Neighbor);
                 color = lerp(color, half3(1, .035, .055) * tint, _ErrorFlash);
                 return half4(color, 1);
             }

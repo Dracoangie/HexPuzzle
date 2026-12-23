@@ -2,7 +2,7 @@
 
 Open `Assets/Scenes/MainMenu.unity` in Unity 6000.3.7f1 and press **Play**.
 Choose **Play** to pick a level or **How to play** to review the rules.
-All three levels are available from the start. Use **Main menu** and then **Play**
+All five levels are available from the start. Use **Main menu** and then **Play**
 to switch levels. Each level saves its unfinished board and remaining hearts locally.
 Restarting or running out of hearts clears that attempt. Each heart left at victory
 earns one star. The level menu keeps your best result, even after a replay.
@@ -13,6 +13,8 @@ Choose **Next level** after a win to continue in menu order.
 | New Beginnings | 19 | 5 | 4 |
 | Amber Fields | 19 | 5 | 3 |
 | Crown Heights | 37 | 10 | 8 |
+| Golden Harvest | 19 | 5 | 4 |
+| Chapel Green | 19 | 5 | 4 |
 
 Open `Assets/Scenes/SampleScene.unity` directly to test the level assigned in the Inspector.
 
@@ -20,7 +22,7 @@ Drag a building from the bottom tray onto a plot to place it. Taps only inspect
 plots and building requirements, in either order.
 During a drag, the district and neighboring plots light up. A mint-tinted model
 previews the placement or replacement. Fixed clues stay visible. Rules are checked on drop.
-The tray offers House, Grove, Market and Windmill. The game checks placements
+The tray shows only building types used in the level. The game checks placements
 when you release the building. Invalid moves leave the board unchanged.
 The castle, ramparts and harbor are scenery. Only the colored plots count toward the puzzle.
 
@@ -31,7 +33,8 @@ Tap a plot to highlight its district. The tray shows **Needed** for missing type
 **Built** for types already present (including fixed clues) and **Not used** for types
 outside the district's list. A needed type may still be blocked on a particular plot.
 Blue marks the selected district. Plots that share an edge with the selection
-lighten, including across district borders. Drag a building to an empty plot
+lighten, including across district borders. While dragging, blue marks those neighbors
+and a warm glow marks the district. Drag a building to an empty plot
 in its district to move it, onto another movable building there to swap them,
 or back to the bottom tray to remove it. Both buildings must satisfy the local rules
 after a swap. A refused swap leaves both buildings in place and costs no life.
@@ -56,11 +59,13 @@ Each building also needs neighbors that share an edge. Neighbors in other distri
 | Grove | At least two different building types |
 | Market | At least one House |
 | Windmill | At least one House and one Grove |
+| Farm | At least one Windmill |
+| Church | At least three Houses |
 
 Tap a building in the tray to see its required neighbor icons. A yellow **?** marks a
 building that still needs neighbors, including fixed clues. Tap its plot or drag a building
 over a plot to see which neighbor icons turn green. A Grove accepts **Any 2** of the
-three types shown. Multiple neighbors of the same type count only once.
+types shown. A Church lights one icon per adjacent House.
 The marker disappears as soon as the requirement is met.
 
 Pending requirements cost no lives. A move that leaves too few adjacent spaces to
@@ -75,8 +80,8 @@ After a win, **View town** reveals the finished town. Reopen the menu to replay 
 
 1. Duplicate `Assets/Levels/New Beginnings.asset` or choose **Assets > Create > Hex Puzzle > City Level**.
 2. Set the title. Add districts with names, distinct colors and requirements in **Needs**.
-   Use H for House, P for Grove, S for Market and O for Windmill. Use one distinct
-   letter per plot. With four building types, each district can have up to four plots.
+   Use H for House, P for Grove, S for Market, O for Windmill, F for Farm and C for Church.
+   Use one distinct letter per plot, up to six plots per district.
 3. Enter **Map** rows from top to bottom, left to right. Use 1 for the first district,
    2 for the second, through 9 and then A to Z. Keep each district connected.
    A five-row board has row lengths 3, 4, 5, 4, 3. Seven rows give 4, 5, 6, 7, 6, 5, 4.
@@ -100,7 +105,7 @@ All adjacent plots still share an edge for gameplay, including across the stream
 
 Open a prefab in `Assets/Prefabs` to edit it in Prefab Mode.
 
-- **House**, **Grove**, **Market** and **Windmill** are shared by the board and tray.
+- **House**, **Grove**, **Market**, **Windmill**, **Farm** and **Church** are shared by the board and tray.
   Edit the model child to change its scale or orientation. Keep its collider aligned
   with the model so dragging works. The windmill's **Fan** reference and rotation
   speed are on the Windmill component.

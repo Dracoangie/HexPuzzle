@@ -148,9 +148,10 @@ namespace HexPuzzle
             return button;
         }
 
-        public static Image[] NeighborIcons(RectTransform row, RenderTexture strip, char building)
+        public static Image[] NeighborIcons(RectTransform row, RenderTexture strip, char building,
+            string available = CityPuzzle.Buildings)
         {
-            var (types, required) = CityPuzzle.NeighborRule(building);
+            var (types, required) = CityPuzzle.NeighborRule(building, available);
             bool alternatives = required < types.Length;
             float start = alternatives ? .25f : 0f;
             if (alternatives) Label(row, $"Any {required}", Ink, 0, 0, start, 1, 15);

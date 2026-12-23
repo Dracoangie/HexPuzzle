@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using static HexPuzzle.HudWidgets;
@@ -17,7 +18,8 @@ namespace HexPuzzle
         private readonly CityMenu menu;
         public bool MenuOpen => menu.Visible;
         private readonly Color[] tints = { new Color32(255, 214, 188, 255), new Color32(195, 234, 176, 255),
-            new Color32(255, 232, 161, 255), new Color32(194, 224, 255, 255) };
+            new Color32(255, 232, 161, 255), new Color32(194, 224, 255, 255),
+            new Color32(239, 218, 133, 255), new Color32(220, 210, 253, 255) };
         private readonly Image progressFill;
         private readonly Image titleCard, trayCard, hintCard;
         private float shakeRemaining;
@@ -28,7 +30,8 @@ namespace HexPuzzle
         private readonly RectTransform[] ruleRows = new RectTransform[CityPuzzle.Buildings.Length];
         private readonly Image[][] ruleIcons = new Image[CityPuzzle.Buildings.Length][];
         private readonly RectTransform[] markers;
-        private static readonly string[] Names = { "House", "Grove", "Market", "Windmill" };
+        private static readonly string[] Names = { "House", "Grove", "Market", "Windmill", "Farm", "Church" };
+        private readonly string available;
 
         public CityHud(CityLevel level, CityModels buildings, HexBoardView board, Action reset,
             float angle, Action<float> changeTilt)
@@ -59,14 +62,18 @@ namespace HexPuzzle
             trayCard = Card(safe, Paper, 0, 0, 1, 1, 28, 6);
             tray = trayCard.rectTransform;
             tray.name = "Building tray";
+            available = new string(CityPuzzle.Buildings.Where(type =>
+                level.districts.Any(d => d.needs.Contains(type))).ToArray());
             for (int i = 0; i < choices.Length; i++)
             {
                 char type = CityPuzzle.Buildings[i];
+                int column = available.IndexOf(type);
+                if (column < 0) continue;
                 ruleRows[i] = Box(bubble, Names[i] + " neighbors", .42f, .14f, .55f, .72f);
-                ruleIcons[i] = NeighborIcons(ruleRows[i], previews, type);
+                ruleIcons[i] = NeighborIcons(ruleRows[i], previews, type, available);
                 ruleRows[i].gameObject.SetActive(false);
-                float width = 1f / choices.Length;
-                var slot = Card(tray, tints[i], .014f + (i + .04f) * width * .972f, .09f, .92f * width * .972f, .82f, 18, 0);
+                float width = 1f / available.Length;
+                var slot = Card(tray, tints[i], .014f + (column + .04f) * width * .972f, .09f, .92f * width * .972f, .82f, 18, 0);
                 slot.name = Names[i];
                 choices[i] = slot;
                 var input = slot.gameObject.AddComponent<BuildingInput>();
@@ -113,6 +120,7 @@ namespace HexPuzzle
             int built = 0;
             for (int i = 0; i < Names.Length; i++)
             {
+                if (choices[i] == null) continue;
                 char type = CityPuzzle.Buildings[i];
                 string caption = Names[i];
                 Color color = tints[i];
@@ -145,18 +153,15 @@ namespace HexPuzzle
         {
             int row = CityPuzzle.Buildings.IndexOf(building);
             for (int i = 0; i < ruleRows.Length; i++)
-                ruleRows[i].gameObject.SetActive(i == row);
+                if (ruleRows[i] != null) ruleRows[i].gameObject.SetActive(i == row);
             Place(hint.rectTransform, .03f, .14f, row < 0 ? .94f : .37f, .76f);
             if (row < 0) return;
 
-            var (types, required) = CityPuzzle.NeighborRule(building);
-            // The outgoing building becomes a neighbor only on an adjacent swap.
-            bool adjacentSwap = swapFrom >= 0 && puzzle.Cells[plot].IsNeighbor(puzzle.Cells[swapFrom]);
+            var (types, required) = CityPuzzle.NeighborRule(building, available);
             int matched = 0;
             for (int i = 0; i < types.Length; i++)
             {
-                bool present = plot >= 0 && puzzle.HasNeighbor(plot, types[i]);
-                if (adjacentSwap && puzzle.At(plot) == types[i]) present = true;
+                bool present = plot >= 0 && puzzle.MatchesIcon(plot, types, i, swapFrom);
                 if (present) matched++;
                 ruleIcons[row][i].color = present ? Mint : new Color32(237, 228, 205, 255);
             }

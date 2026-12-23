@@ -267,9 +267,29 @@ namespace HexPuzzle.Tests
             Assert.AreEqual(3, game.Lives);
         }
 
+        [Test]
+        public void FarmNeedsAWindmillAndChurchCountsEachHouseOnce()
+        {
+            var puzzle = new CityPuzzle(AssetDatabase.LoadAssetAtPath<CityLevel>("Assets/Levels/Chapel Green.asset"));
+            Assert.IsTrue(puzzle.Pending(4));
+            Assert.IsTrue(puzzle.TryPlace(1, 'O', out _));
+            Assert.IsFalse(puzzle.Pending(4));
+            Assert.IsTrue(puzzle.TryPlace(9, 'C', out _));
+            var (types, required) = CityPuzzle.NeighborRule('C');
+            Assert.AreEqual(3, required);
+            Assert.IsTrue(puzzle.MatchesIcon(9, types, 0));
+            Assert.IsFalse(puzzle.MatchesIcon(9, types, 1));
+            Assert.IsTrue(puzzle.TryPlace(5, 'H', out _));
+            Assert.IsTrue(puzzle.Pending(9));
+            Assert.IsTrue(puzzle.TryPlace(8, 'H', out _));
+            Assert.IsFalse(puzzle.Pending(9));
+        }
+
         [TestCase("New Beginnings", 19, 4)]
         [TestCase("Amber Fields", 19, 3)]
         [TestCase("Crown Heights", 37, 8)]
+        [TestCase("Golden Harvest", 19, 4)]
+        [TestCase("Chapel Green", 19, 4)]
         public void LevelHasOneSolution(string title, int plots, int clues)
         {
             var level = AssetDatabase.LoadAssetAtPath<CityLevel>($"Assets/Levels/{title}.asset");

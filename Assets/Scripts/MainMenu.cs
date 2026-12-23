@@ -38,7 +38,7 @@ namespace HexPuzzle
             guide = Card(help, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
             Label(guide, "How to play", Ink, .05f, .86f, .9f, .11f, 30);
             Label(guide, "Tap a plot. Drag in a building marked Needed. No repeats in a district. Round bases are fixed.", Ink, .07f, .72f, .86f, .14f, 17);
-            Label(guide, "Drag to swap inside the blue district. Neighbors light up across borders. Matching buildings cannot touch.", Ink, .07f, .59f, .86f, .13f, 17);
+            Label(guide, "Drag to swap within a district. Blue shows neighbors while dragging. Matching buildings cannot touch.", Ink, .07f, .59f, .86f, .13f, 17);
             Label(guide, "Tap a building to see its neighbors. Green means present. A red flash costs one heart.", Ink, .07f, .17f, .86f, .095f, 15);
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);
@@ -51,22 +51,21 @@ namespace HexPuzzle
             overlay.name = "Level menu";
             selector = Card(overlay.transform, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
             Label(selector, "Choose a level", Ink, .05f, .81f, .9f, .15f, 30);
-            float step = .6f / levels.Length;
+            const int columns = 3;
+            float step = .6f / Mathf.CeilToInt((float)levels.Length / columns);
             for (int i = 0; i < levels.Length; i++)
             {
                 var level = levels[i];
-                var row = Card(selector, Mint, .07f, .8f - (i + 1) * step, .86f, step * .87f, 20, 5);
-                row.name = level.title;
+                int row = i / columns;
+                int count = Mathf.Min(columns, levels.Length - row * columns);
+                float x = .5f - count * .15f + (i % columns) * .3f;
+                var button = Card(selector, Mint, x + .015f, .8f - (row + 1) * step, .27f, step * .87f, 20, 5);
+                button.name = $"Level {i + 1}";
                 int index = i;
-                Clickable(row, () => HexBoardView.LoadLevel(levels, index));
-                var badge = Card(row.transform, Honey, .035f, .16f, .14f, .68f, 12, 0);
-                Label(badge.transform, (i + 1).ToString(), Ink, 0, 0, 1, 1, 24);
-                Label(row.transform, level.title, Ink, .21f, .45f, .54f, .47f, 21, TextAnchor.MiddleLeft);
-                int plots = string.Concat(level.map).Length;
-                Label(row.transform, $"{plots} plots  ·  {level.districts.Length} districts", Ink,
-                    .21f, .09f, .54f, .34f, 14, TextAnchor.MiddleLeft);
+                Clickable(button, () => HexBoardView.LoadLevel(levels, index));
+                Label(button.transform, (i + 1).ToString(), Ink, .05f, .43f, .9f, .51f, 34);
                 int stars = LevelProgress.Stars(level);
-                var score = Card(row.transform, Ink, .76f, .26f, .21f, .48f, 10, 0);
+                var score = Card(button.transform, Ink, .1f, .1f, .8f, .32f, 10, 0);
                 for (int star = 0; star < CityGame.StartingLives; star++)
                     Label(score.transform, "★", star < stars ? Honey : new Color32(115, 107, 124, 255),
                         .05f + star * .3f, .05f, .3f, .9f, 18);
@@ -80,10 +79,12 @@ namespace HexPuzzle
             if (previews == null)
             {
                 previews = BuildingPreviews.CreateStrip(Resources.Load<IslandKit>("IslandKit"));
-                RuleRow(.51f, 'H', "House");
-                RuleRow(.43f, 'P', "Grove");
-                RuleRow(.35f, 'S', "Market");
-                RuleRow(.27f, 'O', "Windmill");
+                RuleRow(.532f, 'H', "House");
+                RuleRow(.48f, 'P', "Grove");
+                RuleRow(.428f, 'S', "Market");
+                RuleRow(.376f, 'O', "Windmill");
+                RuleRow(.324f, 'F', "Farm");
+                RuleRow(.272f, 'C', "Church");
             }
             else if (!previews.IsCreated())
                 BuildingPreviews.Render(Resources.Load<IslandKit>("IslandKit"), previews);
@@ -92,9 +93,9 @@ namespace HexPuzzle
 
         private void RuleRow(float y, char type, string name)
         {
-            var tag = Card(guide, Honey, .07f, y, .26f, .068f, 10, 0);
+            var tag = Card(guide, Honey, .07f, y, .26f, .048f, 10, 0);
             Label(tag.transform, name, Ink, .04f, 0, .92f, 1, 16);
-            NeighborIcons(Box(guide, name + " neighbors", .36f, y, .56f, .068f), previews, type);
+            NeighborIcons(Box(guide, name + " neighbors", .36f, y, .56f, .048f), previews, type);
         }
 
         private void OnDestroy()

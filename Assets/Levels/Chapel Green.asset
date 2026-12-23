@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8123679199248c5b8a2df05b84f39cd, type: 3}
+  m_Name: Chapel Green
+  m_EditorClassIdentifier:
+  title: Chapel Green
+  riverside: 0
+  map:
+  - 553
+  - 4553
+  - 44433
+  - 2211
+  - 211
+  clues:
+  - ...
+  - .F..
+  - ...O.
+  - ..H.
+  - ..P
+  districts:
+  - name: Sunhill
+    color: {r: 0.949, g: 0.773, b: 0.451, a: 1}
+    needs: HPOF
+  - name: West End
+    color: {r: 0.537, g: 0.784, b: 0.506, a: 1}
+    needs: HPF
+  - name: East Gate
+    color: {r: 0.537, g: 0.796, b: 0.706, a: 1}
+    needs: HPOF
+  - name: Chapel Green
+    color: {r: 0.761, g: 0.843, b: 0.388, a: 1}
+    needs: HOFC
+  - name: Old Orchard
+    color: {r: 0.914, g: 0.643, b: 0.494, a: 1}
+    needs: HPOF
