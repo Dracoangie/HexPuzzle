@@ -18,11 +18,7 @@ namespace HexPuzzle
             {
                 var point = new Vector3(column * step, 0, z);
                 coast.Add(point);
-                var lawn = new GameObject("Castle lawn", typeof(MeshFilter), typeof(MeshRenderer));
-                lawn.transform.SetParent(terrace, false);
-                lawn.transform.localPosition = point;
-                lawn.GetComponent<MeshFilter>().sharedMesh = models.Kit.plot.GetComponent<MeshFilter>().sharedMesh;
-                models.PaintTile(lawn.GetComponent<MeshRenderer>(), new Color32(182, 199, 83, 255));
+                meadow.CastleLawn(point);
             }
 
             // Continue the alternating half-column offset of the playable rows.

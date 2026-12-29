@@ -57,6 +57,19 @@ namespace HexPuzzle
             indices.Add(i); indices.Add(i + 2); indices.Add(i + 3);
         }
 
+        // Full-size grass faces meet flush, without the bevel or rim of playable plots.
+        public void CastleLawn(Vector3 center)
+        {
+            var grass = Paint(182, 199, 83);
+            var top = center + Vector3.up * .2f;
+            var halfWidth = Vector3.right * (Mathf.Sqrt(3) * .5f);
+            var tip = Vector3.forward;
+            var upper = top + tip * .5f;
+            var lower = top - tip * .5f;
+            Face(grass, top + tip, upper + halfWidth, lower + halfWidth, top - tip);
+            Face(grass, top - tip, lower - halfWidth, upper - halfWidth, top + tip);
+        }
+
         // Grow the shore along the same corner normals as the outer wall.
         // Adjacent segments share their endpoints, even at concave corners.
         public void Shore(Vector3 a, Vector3 b, Vector3 start, Vector3 end)

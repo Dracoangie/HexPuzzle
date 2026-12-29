@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace HexPuzzle
@@ -345,7 +346,12 @@ namespace HexPuzzle
         {
             celebrating = true;
             hud.ShowControls(false);
-            for (float time = 0; time < VictoryShow.Duration; time += Time.deltaTime)
+            // Listen for a new press, never the release that placed the final building.
+            bool skipped = false;
+            using var skip = new InputAction(type: InputActionType.Button, binding: "<Pointer>/press");
+            skip.performed += _ => skipped = true;
+            skip.Enable();
+            for (float time = 0; !skipped && time < VictoryShow.Duration; time += Time.deltaTime)
             {
                 victory.Draw(time, Puzzle, boardCamera);
                 float zoom = Mathf.Clamp01(time / .85f) * Mathf.Clamp01((VictoryShow.Duration - time) / .7f);
