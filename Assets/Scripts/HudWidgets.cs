@@ -148,7 +148,17 @@ namespace HexPuzzle
             return button;
         }
 
-        public static Image[] NeighborIcons(RectTransform row, RenderTexture strip, char building,
+        public static Image[] BuildingRule(RectTransform row, RenderTexture strip, char building,
+            string available = CityPuzzle.Buildings)
+        {
+            var source = Card(row, Honey, 0, 0, .21f, 1, 10, 0);
+            Model(source.transform, strip, building);
+            for (int i = 0; i < 3; i++)
+                Panel(row, Ink, .235f + i * .017f, .29f + i * .07f, .018f, .42f - i * .14f).raycastTarget = false;
+            return NeighborIcons(Box(row, "Neighbors", .31f, 0, .69f, 1), strip, building, available);
+        }
+
+        private static Image[] NeighborIcons(RectTransform row, RenderTexture strip, char building,
             string available = CityPuzzle.Buildings)
         {
             var (types, required) = CityPuzzle.NeighborRule(building, available);

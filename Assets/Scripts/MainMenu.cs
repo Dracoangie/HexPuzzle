@@ -37,8 +37,8 @@ namespace HexPuzzle
             help = Panel(canvas.transform, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1).rectTransform;
             guide = Card(help, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
             Label(guide, "How to play", Ink, .05f, .86f, .9f, .11f, 30);
-            Label(guide, "Tap a plot. Drag in a building marked Needed. No repeats in a district. Round bases are fixed.", Ink, .07f, .72f, .86f, .14f, 17);
-            Label(guide, "Drag to swap within a district. Blue shows neighbors while dragging. Matching buildings cannot touch.", Ink, .07f, .59f, .86f, .13f, 17);
+            Label(guide, "Tap a plot. Drag a green icon to build. Blue means built in this district. Gray means unavailable here.", Ink, .07f, .72f, .86f, .14f, 17);
+            Label(guide, "Drag to swap within a district. Round bases are fixed. No repeats in a district or on adjacent plots.", Ink, .07f, .59f, .86f, .13f, 17);
             Label(guide, "Tap a building to see its neighbors. Green means present. A red flash costs one heart.", Ink, .07f, .17f, .86f, .095f, 15);
             MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
             help.gameObject.SetActive(false);
@@ -79,23 +79,13 @@ namespace HexPuzzle
             if (previews == null)
             {
                 previews = BuildingPreviews.CreateStrip(Resources.Load<IslandKit>("IslandKit"));
-                RuleRow(.532f, 'H', "House");
-                RuleRow(.48f, 'P', "Grove");
-                RuleRow(.428f, 'S', "Market");
-                RuleRow(.376f, 'O', "Windmill");
-                RuleRow(.324f, 'F', "Farm");
-                RuleRow(.272f, 'C', "Church");
+                for (int i = 0; i < CityPuzzle.Buildings.Length; i++)
+                    BuildingRule(Box(guide, "Rule", .08f, .532f - i * .052f, .84f, .048f),
+                        previews, CityPuzzle.Buildings[i]);
             }
             else if (!previews.IsCreated())
                 BuildingPreviews.Render(Resources.Load<IslandKit>("IslandKit"), previews);
             help.gameObject.SetActive(true);
-        }
-
-        private void RuleRow(float y, char type, string name)
-        {
-            var tag = Card(guide, Honey, .07f, y, .26f, .048f, 10, 0);
-            Label(tag.transform, name, Ink, .04f, 0, .92f, 1, 16);
-            NeighborIcons(Box(guide, name + " neighbors", .36f, y, .56f, .048f), previews, type);
         }
 
         private void OnDestroy()
@@ -135,7 +125,8 @@ namespace HexPuzzle
             }
             float w = Mathf.Min(.9f, .92f / ratio) * bounds.width;
             float h = Mathf.Min(.9f, ratio * .99f) * bounds.height;
-            Place(guide, bounds.center.x - w / 2, bounds.center.y - h / 2, w, h);
+            float guideHeight = Mathf.Min(.9f * bounds.height, h * 1.32f);
+            Place(guide, bounds.center.x - w / 2, bounds.center.y - guideHeight / 2, w, guideHeight);
             Place(selector, bounds.center.x - w * .46f, bounds.center.y - h * .45f, w * .92f, h * .9f);
 
             float size = Mathf.Max(3.55f / (ratio * (wide ? .5f : .94f)), 3.12f / (wide ? .85f : .48f)) / bounds.height;

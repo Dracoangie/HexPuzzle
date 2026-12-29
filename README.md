@@ -29,9 +29,9 @@ The castle, ramparts and harbor are scenery. Only the colored plots count toward
 Each district must contain exactly one of each listed building. A type cannot repeat
 in the same district, even if the two plots are far apart.
 
-Tap a plot to highlight its district. The tray shows **Needed** for missing types,
-**Built** for types already present (including fixed clues) and **Not used** for types
-outside the district's list. A needed type may still be blocked on a particular plot.
+Tap a plot to highlight its district. Green icons show legal placements on that plot.
+Blue icons with a check mark are already built in the district, including fixed clues.
+Recessed gray icons are unavailable on this plot. Tap any icon to inspect its neighbor rule.
 Blue marks the selected district. Plots that share an edge with the selection
 lighten, including across district borders. While dragging, blue marks those neighbors
 and a warm glow marks the district. Drag a building to an empty plot

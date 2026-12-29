@@ -17,16 +17,17 @@ namespace HexPuzzle
         private static readonly Color Coral = new Color32(229, 77, 97, 255);
         private readonly CityMenu menu;
         public bool MenuOpen => menu.Visible;
-        private readonly Color[] tints = { new Color32(255, 214, 188, 255), new Color32(195, 234, 176, 255),
-            new Color32(255, 232, 161, 255), new Color32(194, 224, 255, 255),
-            new Color32(239, 218, 133, 255), new Color32(220, 210, 253, 255) };
+        private static readonly Color Neutral = new Color32(255, 230, 182, 255);
         private readonly Image progressFill;
         private readonly Image titleCard, trayCard, hintCard;
         private float shakeRemaining;
         private const float ShakeDuration = .42f;
         private readonly RawImage ghost;
         private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
-        private readonly Text[] captions = new Text[CityPuzzle.Buildings.Length];
+        private readonly RawImage[] icons = new RawImage[CityPuzzle.Buildings.Length];
+        private readonly RectTransform[] checks = new RectTransform[CityPuzzle.Buildings.Length];
+        private static readonly Color Built = new Color32(123, 198, 250, 255);
+        private static readonly Color Unavailable = new Color32(178, 176, 184, 255);
         private readonly RectTransform[] ruleRows = new RectTransform[CityPuzzle.Buildings.Length];
         private readonly Image[][] ruleIcons = new Image[CityPuzzle.Buildings.Length][];
         private readonly RectTransform[] markers;
@@ -69,19 +70,23 @@ namespace HexPuzzle
                 char type = CityPuzzle.Buildings[i];
                 int column = available.IndexOf(type);
                 if (column < 0) continue;
-                ruleRows[i] = Box(bubble, Names[i] + " neighbors", .42f, .14f, .55f, .72f);
-                ruleIcons[i] = NeighborIcons(ruleRows[i], previews, type, available);
+                ruleRows[i] = Box(bubble, Names[i] + " neighbors", .34f, .14f, .63f, .72f);
+                ruleIcons[i] = BuildingRule(ruleRows[i], previews, type, available);
                 ruleRows[i].gameObject.SetActive(false);
                 float width = 1f / available.Length;
-                var slot = Card(tray, tints[i], .014f + (column + .04f) * width * .972f, .09f, .92f * width * .972f, .82f, 18, 0);
+                var slot = Card(tray, Neutral, .014f + (column + .04f) * width * .972f, .13f, .92f * width * .972f, .78f, 18, 3);
                 slot.name = Names[i];
                 choices[i] = slot;
                 var input = slot.gameObject.AddComponent<BuildingInput>();
                 input.Board = board;
                 input.Building = type;
-                var icon = Box(slot.transform, "Building", .04f, .32f, .92f, .67f);
-                Model(icon, previews, type);
-                captions[i] = Label(slot.transform, Names[i], Ink, .03f, .11f, .94f, .22f, 15);
+                icons[i] = Model(Box(slot.transform, "Building", .05f, .09f, .9f, .87f), previews, type);
+                var check = checks[i] = Box(slot.transform, "Built", 1, 1, 0, 0);
+                check.anchoredPosition = new Vector2(-14, -12);
+                check.sizeDelta = new Vector2(14, 12);
+                for (int x = 0; x < 6; x++)
+                    Panel(check, Ink, x / 7f, Mathf.Abs(x - 2) / 5f, 2f / 7f, .4f).raycastTarget = false;
+                check.gameObject.SetActive(false);
             }
 
             var preview = Box(root.transform, "Drag preview", .5f, .5f, 0, 0);
@@ -119,35 +124,26 @@ namespace HexPuzzle
         {
             var district = plot >= 0 ? puzzle.DistrictAt(plot) : null;
             int built = 0;
-            for (int i = 0; i < Names.Length; i++)
+            for (int i = 0; i < choices.Length; i++)
             {
                 if (choices[i] == null) continue;
                 char type = CityPuzzle.Buildings[i];
-                string caption = Names[i];
-                Color color = tints[i];
-                if (district != null)
-                {
-                    if (!district.needs.Contains(type))
-                    {
-                        caption = "Not used";
-                        color = new Color32(222, 219, 211, 255);
-                    }
-                    else if (puzzle.Count(district, type) > 0)
-                    {
-                        caption = "Built";
-                        color = Mint;
-                        built++;
-                    }
-                    else caption = "Needed";
-                }
-                captions[i].text = caption;
-                choices[i].color = choice == type && district == null ? Mint : color;
+                bool placed = district != null && puzzle.Count(district, type) > 0;
+                bool pressed = district != null && !placed && !puzzle.CanPlace(plot, type);
+                if (placed) built++;
+                var slot = choices[i];
+                if (district == null) slot.color = choice == type ? Honey : Neutral;
+                else slot.color = placed ? Built : pressed ? Unavailable : Mint;
+                slot.rectTransform.anchoredPosition = pressed ? Vector2.down * 3 : Vector2.zero;
+                slot.GetComponent<Shadow>().enabled = !pressed;
+                icons[i].color = pressed ? new Color(1, 1, 1, .4f) : Color.white;
+                checks[i].gameObject.SetActive(placed);
             }
 
-            if (district == null) return "Tap a plot to see which buildings are needed.";
+            if (district == null) return choice == CityPuzzle.Empty ? "Tap a plot to see where you can build." : "Neighbors";
 
-            string title = $"{district.name}   ·   {built}/{district.needs.Length} built";
-            return title;
+            bool showRule = choice != CityPuzzle.Empty || puzzle.At(plot) != CityPuzzle.Empty;
+            return showRule ? district.name : $"{district.name}   ·   {built}/{district.needs.Length}";
         }
 
         private void ShowNeighbors(CityPuzzle puzzle, int plot, char building, int swapFrom)
@@ -155,7 +151,7 @@ namespace HexPuzzle
             int row = CityPuzzle.Buildings.IndexOf(building);
             for (int i = 0; i < ruleRows.Length; i++)
                 if (ruleRows[i] != null) ruleRows[i].gameObject.SetActive(i == row);
-            Place(hint.rectTransform, .03f, .14f, row < 0 ? .94f : .37f, .76f);
+            Place(hint.rectTransform, .03f, .14f, row < 0 ? .94f : .29f, .76f);
             if (row < 0) return;
 
             var (types, required) = CityPuzzle.NeighborRule(building, available);
@@ -167,9 +163,7 @@ namespace HexPuzzle
                 ruleIcons[row][i].color = present ? Mint : new Color32(237, 228, 205, 255);
             }
 
-            string title = plot >= 0 ? hint.text + "\n" : "";
-            hint.text = title + Names[row] + "\nNeighbors";
-            if (plot >= 0) hint.text += $"  {Math.Min(matched, required)}/{required}";
+            if (plot >= 0) hint.text += $"\n{Math.Min(matched, required)}/{required} nearby";
         }
 
         public Rect Layout(float aspect, Rect safePixels)
@@ -224,11 +218,22 @@ namespace HexPuzzle
             bubble.gameObject.SetActive(!game.Finished);
             if (mistake) SetFeedback(ShakeDuration);
             else if (shakeRemaining > 0) SetFeedback(0);
-            hint.text = mistake ? $"−1 ♥   {message}" : message ?? details;
             char building = plot >= 0 && choice == CityPuzzle.Empty ? puzzle.At(plot) : choice;
+            if (message != null)
+            {
+                building = CityPuzzle.Empty;
+                foreach (char type in available)
+                    if (message == CityPuzzle.Requirement(type))
+                    {
+                        building = type;
+                        message = "No room for neighbors.";
+                        break;
+                    }
+            }
+            hint.text = mistake ? $"−1 ♥   {message}" : message ?? details;
             if (plot >= 0 && building == CityPuzzle.Empty && message == null)
                 hint.text += "\nNo repeats within a district";
-            ShowNeighbors(puzzle, plot, message == null ? building : CityPuzzle.Empty, swapFrom);
+            ShowNeighbors(puzzle, plot, building, swapFrom);
             if (game.Lost) menu.Open(game, message);
         }
 
