@@ -38,7 +38,7 @@ namespace HexPuzzle
         public void AddMeadow(Transform parent, Meadow meadow)
         {
             AddMesh(parent, meadow.Build(), landscape);
-            if (meadow.Trails != null)
+            if (meadow.HasBridge)
                 AddMesh(parent, Meadow.BuildBridge(), landscape, Kit.outline);
         }
 

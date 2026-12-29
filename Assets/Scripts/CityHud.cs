@@ -95,6 +95,7 @@ namespace HexPuzzle
         }
 
         public void OpenMenu(CityGame game) => menu.Open(game);
+        public void ShowControls(bool visible) => safe.gameObject.SetActive(visible);
 
         public void ShowPending(int index, bool pending, Vector3 position)
         {
@@ -228,7 +229,7 @@ namespace HexPuzzle
             if (plot >= 0 && building == CityPuzzle.Empty && message == null)
                 hint.text += "\nNo repeats within a district";
             ShowNeighbors(puzzle, plot, message == null ? building : CityPuzzle.Empty, swapFrom);
-            if (game.Finished) menu.Open(game, message);
+            if (game.Lost) menu.Open(game, message);
         }
 
         public void UpdateFeedback()

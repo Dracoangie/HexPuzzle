@@ -77,7 +77,8 @@ local space, so a legal move can still lead to a dead end. You can revise it lat
 
 Open the menu next to the level name to adjust **Tilt** between 30 and 80 degrees, restart or return home.
 Set the starting angle in **Main Camera > Hex Board View > Tilt**. The default is 42 degrees.
-After a win, **View town** reveals the finished town. Reopen the menu to replay or return home.
+On completion, the controls hide for a 4.8-second celebration before the results appear.
+**View town** reveals the finished town. Reopen the menu to replay or return home.
 
 ## Add a level
 
@@ -99,8 +100,8 @@ After a win, **View town** reveals the finished town. Reopen the menu to replay 
 For example, the first row of New Beginnings has map `112` and clues `P.O`.
 The grove and empty plot belong to Sunny Homes, and the windmill belongs to Riverside.
 
-Enable **Riverside** on a 19-plot level to use the paths, stream and footbridge
-designed for New Beginnings. Disable it for different district layouts. The grass,
+Enable **Riverside** on a 19-plot level to add the stream and footbridge.
+**Roads** adds optional dirt paths independently. New Beginnings uses only the river. The grass,
 wooden fences, flowers and shoreline adapt to the board independently of this option.
 All adjacent plots still share an edge for gameplay, including across the stream.
 

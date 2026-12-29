@@ -30,6 +30,16 @@ namespace HexPuzzle.Tests
         }
 
         [Test]
+        public void MastAndSailsMoveWithTheBoat()
+        {
+            var harbor = Resources.Load<IslandKit>("IslandKit").harbor.transform;
+            var boat = harbor.Find("Sailing boat");
+            Assert.IsNotNull(boat.Find("Mast"));
+            Assert.IsNotNull(boat.Find("Sails"));
+            Assert.IsNotNull(harbor.Find("Pilings"));
+        }
+
+        [Test]
         public void HarborAndFootbridgeHaveOutlineDirections()
         {
             var kit = Resources.Load<IslandKit>("IslandKit");

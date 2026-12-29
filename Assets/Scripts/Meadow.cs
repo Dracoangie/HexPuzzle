@@ -11,12 +11,14 @@ namespace HexPuzzle
         private readonly List<Color32> colors = new();
         private readonly System.Random random = new(104);
         public TrailMap Trails { get; private set; }
+        public bool HasBridge => stream.Count > 0;
         private readonly List<Vector3> stream = new();
         private Meadow() { }
 
-        public Meadow(List<Vector3> centers, CityPuzzle puzzle, bool riverside)
+        public Meadow(List<Vector3> centers, CityPuzzle puzzle, bool riverside, bool roads = false)
         {
             if (riverside && centers.Count == 19) Riverside();
+            if (roads && centers.Count == 19) AddRoads();
             for (int i = 0; i < centers.Count; i++)
             {
                 Scatter(centers[i]);
@@ -115,7 +117,7 @@ namespace HexPuzzle
             }
         }
 
-        private void Riverside()
+        private void AddRoads()
         {
             Trails = new TrailMap();
             var road = new List<Vector3>();
@@ -127,14 +129,17 @@ namespace HexPuzzle
             Curve(lane, new(-2.62f, -1.65f), new(-1.77f, -2.33f),
                 new(-.8f, -2.1f), new(.13f, -2.02f), new(.87f, -1.56f));
             Trails.Add(lane, .15f);
+            Gravel(road);
+            Gravel(lane);
+        }
 
+        private void Riverside()
+        {
             Curve(stream, new(-3.55f, .93f), new(-2.7f, .49f), new(-1.82f, .87f),
                 new(-.86f, .62f), new(.13f, .85f), new(1.04f, .54f),
                 new(1.9f, .94f), new(2.82f, .78f), new(3.55f, .99f));
             Strip(stream, .41f, .214f, Paint(213, 192, 132));
             Strip(stream, .32f, .22f, Paint(83, 177, 201));
-            Gravel(road);
-            Gravel(lane);
             for (int i = 3; i < stream.Count; i += 5)
             {
                 var point = stream[i] + Vector3.forward * Range(-.065f, .065f);

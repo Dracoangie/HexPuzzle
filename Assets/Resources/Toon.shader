@@ -99,7 +99,7 @@ Shader "HexPuzzle/Toon"
                 half3 tint = lerp(_Shade.rgb, saturate(sun.color), lit);
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
                 half3 color = base * _BaseColor.rgb * tint;
-                color = lerp(color, half3(.28,.65,.085) * tint, input.sprouts);
+                color = lerp(color, half3(.72,.36,.065) * tint, .68h * input.sprouts);
                 #if defined(_HEX_RIM)
                     // Soft patches of grass continue across neighboring plots.
                     float2 field = input.world.xz * 2.4;

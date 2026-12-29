@@ -21,6 +21,9 @@ namespace HexPuzzle
         private CityHud hud;
         private Transform board;
         private MeshRenderer[] castle;
+        private VictoryShow victory;
+        private bool celebrating;
+        private float normalSize;
         private PlotView[] tiles;
         private int selected = -1;
         private bool swapping;
@@ -81,10 +84,11 @@ namespace HexPuzzle
                 UpdateBuilding(i);
             }
 
-            var meadow = new Meadow(centers, Puzzle, level.riverside);
+            var meadow = new Meadow(centers, Puzzle, level.riverside, level.roads);
             if (meadow.Trails != null) models.SetTrails(meadow.Trails);
-            castle = CastleIsland.Create(models, board, centers, level.map.Length / 2, meadow)
-                .GetComponentsInChildren<MeshRenderer>();
+            var grounds = CastleIsland.Create(models, board, centers, level.map.Length / 2, meadow);
+            castle = grounds.GetComponentsInChildren<MeshRenderer>();
+            victory = new VictoryShow(grounds, models, tiles);
             hud = new CityHud(level, models, this, Restart, tilt, angle =>
             {
                 tilt = angle;
@@ -93,6 +97,7 @@ namespace HexPuzzle
             Layout();
             RefreshLife(false);
             ClearSelection();
+            if (Puzzle.Complete) StartCoroutine(Celebrate());
         }
 
         // Only committed moves can change the town. Hovering never starts an effect.
@@ -159,7 +164,7 @@ namespace HexPuzzle
             const float padding = .12f;
             float size = Mathf.Max(((top - bottom) * .5f + padding) / viewport.height,
                 (halfWidth + padding) / (viewport.width * lastAspect));
-            boardCamera.orthographicSize = size;
+            normalSize = boardCamera.orthographicSize = size;
             lagoon.Fit(boardCamera);
             transform.position += transform.right * ((1 - 2 * viewport.center.x) * size * lastAspect);
             transform.position += transform.up * ((top + bottom) * .5f + (1 - 2 * viewport.center.y) * size);
@@ -333,6 +338,26 @@ namespace HexPuzzle
             }
             else ClearSelection(message);
             LevelProgress.Save(level, game);
+            if (Puzzle.Complete) StartCoroutine(Celebrate());
+        }
+
+        private IEnumerator Celebrate()
+        {
+            celebrating = true;
+            hud.ShowControls(false);
+            for (float time = 0; time < VictoryShow.Duration; time += Time.deltaTime)
+            {
+                victory.Draw(time, Puzzle, boardCamera);
+                float zoom = Mathf.Clamp01(time / .85f) * Mathf.Clamp01((VictoryShow.Duration - time) / .7f);
+                boardCamera.orthographicSize = normalSize * Mathf.SmoothStep(1, 1.19f, zoom);
+                lagoon.Fit(boardCamera);
+                yield return null;
+            }
+            victory.Finish(Puzzle);
+            FitCamera();
+            celebrating = false;
+            hud.ShowControls(true);
+            hud.OpenMenu(game);
         }
 
         private IEnumerator JumpAcross(int from, int to)
@@ -425,7 +450,7 @@ namespace HexPuzzle
 
         public void OpenMenu()
         {
-            if (hud.MenuOpen || game.Lost) return;
+            if (celebrating || hud.MenuOpen || game.Lost) return;
             CancelDrag();
             ClearSelection();
             hud.OpenMenu(game);
@@ -434,6 +459,8 @@ namespace HexPuzzle
         private void Restart()
         {
             StopDrag();
+            victory.Reset();
+            FitCamera();
             game = new CityGame(level);
             LevelProgress.Save(level, game);
             for (int i = 0; i < tiles.Length; i++)
@@ -444,6 +471,7 @@ namespace HexPuzzle
 
         private void OnDestroy()
         {
+            victory?.Dispose();
             hud?.Dispose();
             models?.Dispose();
             if (board != null) Destroy(board.gameObject);
