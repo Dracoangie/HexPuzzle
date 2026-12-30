@@ -18,17 +18,15 @@ namespace HexPuzzle
             {
                 var point = new Vector3(column * step, 0, z);
                 coast.Add(point);
-                var lawn = new GameObject("Castle lawn", typeof(MeshFilter), typeof(MeshRenderer));
-                lawn.transform.SetParent(terrace, false);
-                lawn.transform.localPosition = point;
-                lawn.GetComponent<MeshFilter>().sharedMesh = models.Kit.plot.GetComponent<MeshFilter>().sharedMesh;
-                models.PaintTile(lawn.GetComponent<MeshRenderer>(), new Color32(182, 199, 83, 255));
+                meadow.CastleLawn(point);
             }
 
-            for (int i = 0; i < 4; i++) Lawn(i - 1.5f, front);
-            for (int i = -1; i <= 1; i++) Lawn(i, front + 1.5f);
+            // Continue the alternating half-column offset of the playable rows.
+            int width = 4 + radius % 2;
+            for (int i = 0; i < width; i++) Lawn(i - (width - 1) * .5f, front);
+            for (int i = 0; i < width - 1; i++) Lawn(i - (width - 2) * .5f, front + 1.5f);
             Enclose(models, terrace, coast, back, meadow);
-            models.AddMesh(terrace, meadow.Build());
+            models.AddMeadow(terrace, meadow);
             var castle = Object.Instantiate(models.Kit.castle, terrace, false);
             castle.transform.localPosition = Vector3.forward * front;
             return terrace;

@@ -9,18 +9,20 @@ namespace HexPuzzle
     // All coordinates are fractions of the parent, measured from the bottom left.
     public static class HudWidgets
     {
-        public static readonly Color Ink = new Color32(67, 55, 81, 255);
-        public static readonly Color Paper = new Color32(255, 249, 226, 255);
+        public static readonly Color Ink = new Color32(43, 35, 67, 255);
+        public static readonly Color Paper = new Color32(255, 240, 197, 255);
         public static readonly Color Peach = new Color32(255, 139, 111, 255);
         public static readonly Color Honey = new Color32(255, 207, 87, 255);
         public static readonly Color Mint = new Color32(118, 222, 169, 255);
-        public static readonly Color Shade = new Color32(47, 62, 90, 68);
-        private static Sprite rounded;
+        public static readonly Color Shade = new Color32(39, 31, 62, 215);
+        private static Sprite frame;
+        private static Font pixelFont;
 
         public static GameObject CreateCanvas(string name)
         {
             var root = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            root.GetComponent<Canvas>().pixelPerfect = true;
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(500, 500);
@@ -42,31 +44,40 @@ namespace HexPuzzle
                 pixels.width / Screen.width, pixels.height / Screen.height);
         }
 
-        // A shared nine-slice keeps the same corner radius across aspect ratios.
-        private static Sprite RoundedSprite()
+        // A single nine-slice keeps corners, highlights and shadows on the pixel grid.
+        private static Sprite PixelFrame()
         {
-            if (rounded != null) return rounded;
-            var texture = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            if (frame != null) return frame;
+            const int size = 17;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Point;
             texture.wrapMode = TextureWrapMode.Clamp;
-            for (int y = 0; y < 64; y++)
-                for (int x = 0; x < 64; x++)
-                {
-                    float distance = Vector2.Distance(new Vector2(x, y), new Vector2(31.5f, 31.5f));
-                    texture.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(31.5f - distance)));
-                }
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int dx = Mathf.Min(x, size - 1 - x);
+                int dy = Mathf.Min(y, size - 1 - y);
+                int edge = Mathf.Min(dx, dy, dx + dy - 3);
+                Color pixel = Color.white;
+                if (edge < 0) pixel = Color.clear;
+                else if (edge == 0) pixel = Ink;
+                else if (y <= 2 || x == size - 2) pixel = new Color32(182, 152, 172, 255);
+                else if (edge > 1) pixel = new Color32(255, 247, 232, 255);
+                texture.SetPixel(x, y, pixel);
+            }
             texture.Apply(false, true);
-            rounded = Sprite.Create(texture, new Rect(0, 0, 64, 64), Vector2.one * .5f,
-                100, 0, SpriteMeshType.FullRect, Vector4.one * 31);
-            return rounded;
+            frame = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * .5f,
+                100, 0, SpriteMeshType.FullRect, Vector4.one * 6);
+            return frame;
         }
 
         public static Image Card(Transform parent, Color color, float x, float y, float w, float h,
             float radius = 18, float depth = 4)
         {
             var image = Panel(parent, color, x, y, w, h);
-            image.sprite = RoundedSprite();
+            image.sprite = PixelFrame();
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = 31 / radius;
+            image.pixelsPerUnitMultiplier = 1f / Mathf.Clamp(radius / 10f, 1f, 3f);
             if (depth > 0)
             {
                 var shadow = image.gameObject.AddComponent<Shadow>();
@@ -111,8 +122,8 @@ namespace HexPuzzle
             float w, float h, int maxSize = 22, TextAnchor alignment = TextAnchor.MiddleCenter)
         {
             var label = Box(parent, "Label", x, y, w, h).gameObject.AddComponent<Text>();
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.fontStyle = FontStyle.Bold;
+            if (pixelFont == null) pixelFont = Resources.Load<Font>("IslandPixel");
+            label.font = pixelFont;
             label.alignment = alignment;
             label.resizeTextForBestFit = true;
             label.resizeTextMinSize = 6;
@@ -135,6 +146,38 @@ namespace HexPuzzle
             button.colors = colors;
             button.onClick.AddListener(() => action());
             return button;
+        }
+
+        public static Image[] BuildingRule(RectTransform row, RenderTexture strip, char building,
+            string available = CityPuzzle.Buildings)
+        {
+            var source = Card(row, Honey, 0, 0, .21f, 1, 10, 0);
+            Model(source.transform, strip, building);
+            for (int i = 0; i < 3; i++)
+                Panel(row, Ink, .235f + i * .017f, .29f + i * .07f, .018f, .42f - i * .14f).raycastTarget = false;
+            return NeighborIcons(Box(row, "Neighbors", .31f, 0, .69f, 1), strip, building, available);
+        }
+
+        private static Image[] NeighborIcons(RectTransform row, RenderTexture strip, char building,
+            string available = CityPuzzle.Buildings)
+        {
+            var (types, required) = CityPuzzle.NeighborRule(building, available);
+            bool alternatives = required < types.Length;
+            float start = alternatives ? .25f : 0f;
+            if (alternatives) Label(row, $"Any {required}", Ink, 0, 0, start, 1, 15);
+            float width = Mathf.Min(.36f, (1 - start) / types.Length);
+            start += (1 - start - types.Length * width) / 2;
+            var icons = new Image[types.Length];
+            for (int i = 0; i < types.Length; i++)
+            {
+                var icon = Card(row, new Color32(237, 228, 205, 255),
+                    start + width * i + .012f, 0, width - .024f, 1, 10, 0);
+                icon.name = $"Neighbor {types[i]}";
+                icon.raycastTarget = false;
+                Model(icon.transform, strip, types[i]);
+                icons[i] = icon;
+            }
+            return icons;
         }
 
         public static RawImage Model(Transform parent, RenderTexture strip, char type)

@@ -12,7 +12,7 @@ namespace HexPuzzle.Editor
         public override void OnInspectorGUI()
         {
             if (DrawDefaultInspector()) result = null;
-            EditorGUILayout.HelpBox("H = House, P = Grove, S = Market, O = Windmill, . = empty", MessageType.Info);
+            EditorGUILayout.HelpBox("H = House, P = Grove, S = Market, O = Windmill, F = Farm, C = Church, . = empty. Use each letter at most once per district.", MessageType.Info);
             if (GUILayout.Button("Check solutions"))
             {
                 try

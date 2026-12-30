@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using static HexPuzzle.HudWidgets;
@@ -12,36 +12,41 @@ namespace HexPuzzle
         private readonly GameObject root;
         private readonly RenderTexture previews;
         private readonly RectTransform safe, header, tray, bubble;
-        private readonly Text progress, hint;
+        private readonly Text hint;
         private readonly Text[] hearts = new Text[CityGame.StartingLives];
         private static readonly Color Coral = new Color32(229, 77, 97, 255);
         private readonly CityMenu menu;
         public bool MenuOpen => menu.Visible;
-        private readonly Color[] tints = { new Color32(255, 214, 188, 255), new Color32(195, 234, 176, 255),
-            new Color32(255, 232, 161, 255), new Color32(194, 224, 255, 255) };
+        private static readonly Color Neutral = new Color32(255, 230, 182, 255);
         private readonly Image progressFill;
+        private readonly Image titleCard, trayCard, hintCard;
+        private float shakeRemaining;
+        private const float ShakeDuration = .42f;
         private readonly RawImage ghost;
         private readonly Image[] choices = new Image[CityPuzzle.Buildings.Length];
-        private readonly Dictionary<District, string> goals = new();
-        private static readonly string[] Names = { "House", "Grove", "Market", "Windmill" };
+        private readonly RawImage[] icons = new RawImage[CityPuzzle.Buildings.Length];
+        private readonly RectTransform[] checks = new RectTransform[CityPuzzle.Buildings.Length];
+        private static readonly Color Built = new Color32(123, 198, 250, 255);
+        private static readonly Color Unavailable = new Color32(178, 176, 184, 255);
+        private readonly RectTransform[] ruleRows = new RectTransform[CityPuzzle.Buildings.Length];
+        private readonly Image[][] ruleIcons = new Image[CityPuzzle.Buildings.Length][];
+        private readonly RectTransform[] markers;
+        private static readonly string[] Names = { "House", "Grove", "Market", "Windmill", "Farm", "Church" };
+        private readonly string available;
 
         public CityHud(CityLevel level, CityModels buildings, HexBoardView board, Action reset,
             float angle, Action<float> changeTilt)
         {
-            previews = new RenderTexture(128 * choices.Length, 128, 24, RenderTextureFormat.ARGB32)
-            {
-                name = "Building previews",
-                antiAliasing = 2
-            };
-            RestorePreviews(buildings);
+            previews = BuildingPreviews.CreateStrip(buildings.Kit);
             root = CreateCanvas("City HUD");
+            markers = new RectTransform[string.Concat(level.map).Length];
             safe = Box(root.transform, "Safe area", 0, 0, 1, 1);
             header = Box(safe, "Header", 0, 0, 1, 1);
-            var title = Card(header, Paper, 0, 0, .8f, 1, 24).transform;
-            Label(title, level.title, Ink, .055f, .29f, .48f, .63f, 23, TextAnchor.MiddleLeft);
+            titleCard = Card(header, Paper, 0, 0, .8f, 1, 24);
+            var title = titleCard.transform;
+            Label(title, board.LevelNumber.ToString(), Ink, .06f, .29f, .22f, .63f, 25, TextAnchor.MiddleLeft);
             for (int i = 0; i < hearts.Length; i++)
-                hearts[i] = Label(title, "♥", Coral, .54f + .076f * i, .29f, .076f, .63f, 28);
-            progress = Label(title, "", Ink, .77f, .29f, .18f, .63f, 17, TextAnchor.MiddleRight);
+                hearts[i] = Label(title, "♥", Coral, .94f - (hearts.Length - i) * .1f, .29f, .1f, .63f, 28);
             var track = Card(title, new Color32(226, 218, 196, 255), .06f, .17f, .88f, .095f, 5, 0);
             progressFill = Card(track.transform, Mint, 0, 0, 1, 1, 5, 0);
             var pause = Card(header, Honey, .835f, 0, .165f, 1, 24);
@@ -50,23 +55,37 @@ namespace HexPuzzle
             for (int i = 0; i < 3; i++)
                 Card(pause.transform, Ink, .28f, .29f + i * .17f, .44f, .073f, 4, 0).raycastTarget = false;
 
-            foreach (var area in level.districts) goals[area] = Describe(area);
-            bubble = Card(safe, Paper, 0, 0, 1, 1, 20).rectTransform;
+            hintCard = Card(safe, Paper, 0, 0, 1, 1, 20);
+            bubble = hintCard.rectTransform;
             bubble.name = "Plot details";
             hint = Label(bubble, "", Ink, .03f, .06f, .94f, .88f, 17);
-            tray = Card(safe, Paper, 0, 0, 1, 1, 28, 6).rectTransform;
+            trayCard = Card(safe, Paper, 0, 0, 1, 1, 28, 6);
+            tray = trayCard.rectTransform;
             tray.name = "Building tray";
+            available = new string(CityPuzzle.Buildings.Where(type =>
+                level.districts.Any(d => d.needs.Contains(type))).ToArray());
             for (int i = 0; i < choices.Length; i++)
             {
                 char type = CityPuzzle.Buildings[i];
-                float width = 1f / choices.Length;
-                var slot = Card(tray, tints[i], .014f + (i + .04f) * width * .972f, .09f, .92f * width * .972f, .82f, 18, 0);
+                int column = available.IndexOf(type);
+                if (column < 0) continue;
+                ruleRows[i] = Box(bubble, Names[i] + " neighbors", .34f, .14f, .63f, .72f);
+                ruleIcons[i] = BuildingRule(ruleRows[i], previews, type, available);
+                ruleRows[i].gameObject.SetActive(false);
+                float width = 1f / available.Length;
+                var slot = Card(tray, Neutral, .014f + (column + .04f) * width * .972f, .13f, .92f * width * .972f, .78f, 18, 3);
                 slot.name = Names[i];
                 choices[i] = slot;
                 var input = slot.gameObject.AddComponent<BuildingInput>();
                 input.Board = board;
                 input.Building = type;
-                Model(slot.transform, previews, type);
+                icons[i] = Model(Box(slot.transform, "Building", .05f, .09f, .9f, .87f), previews, type);
+                var check = checks[i] = Box(slot.transform, "Built", 1, 1, 0, 0);
+                check.anchoredPosition = new Vector2(-14, -12);
+                check.sizeDelta = new Vector2(14, 12);
+                for (int x = 0; x < 6; x++)
+                    Panel(check, Ink, x / 7f, Mathf.Abs(x - 2) / 5f, 2f / 7f, .4f).raycastTarget = false;
+                check.gameObject.SetActive(false);
             }
 
             var preview = Box(root.transform, "Drag preview", .5f, .5f, 0, 0);
@@ -76,22 +95,66 @@ namespace HexPuzzle
             ghost.raycastTarget = false;
             ghost.enabled = false;
 
-            menu = new CityMenu(root.transform, reset, angle, changeTilt);
+            menu = new CityMenu(root.transform, reset, angle, changeTilt, board.NextLevel);
         }
 
         public void OpenMenu(CityGame game) => menu.Open(game);
+        public void ShowControls(bool visible) => safe.gameObject.SetActive(visible);
 
-        private static string Describe(District area)
+        public void ShowPending(int index, bool pending, Vector3 position)
         {
-            var types = new List<string>();
-            for (int i = 0; i < Names.Length; i++)
+            if (markers[index] == null)
             {
-                int count = 0;
-                foreach (char type in area.needs)
-                    if (type == CityPuzzle.Buildings[i]) count++;
-                if (count > 0) types.Add(count == 1 ? Names[i] : $"{count} {Names[i]}s");
+                if (!pending) return;
+                var badge = Card(root.transform, Honey, 0, 0, 0, 0, 9, 2);
+                badge.name = "Pending neighbor";
+                badge.raycastTarget = false;
+                var rect = badge.rectTransform;
+                rect.SetAsFirstSibling();
+                rect.sizeDelta = Vector2.one * 18;
+                Label(rect, "?", Ink, 0, 0, 1, 1, 14);
+                markers[index] = rect;
             }
-            return area.name + "   /   " + string.Join("  ·  ", types);
+            markers[index].gameObject.SetActive(pending);
+            markers[index].anchorMin = markers[index].anchorMax = position;
+        }
+
+        private void UpdateTray(CityPuzzle puzzle, int plot, char choice)
+        {
+            var district = plot >= 0 ? puzzle.DistrictAt(plot) : null;
+            for (int i = 0; i < choices.Length; i++)
+            {
+                if (choices[i] == null) continue;
+                char type = CityPuzzle.Buildings[i];
+                bool placed = district != null && puzzle.Count(district, type) > 0;
+                bool pressed = district != null && !placed && !puzzle.CanPlace(plot, type);
+                var slot = choices[i];
+                if (district == null) slot.color = choice == type ? Honey : Neutral;
+                else slot.color = placed ? Built : pressed ? Unavailable : Mint;
+                slot.rectTransform.anchoredPosition = pressed ? Vector2.down * 3 : Vector2.zero;
+                slot.GetComponent<Shadow>().enabled = !pressed;
+                icons[i].color = pressed ? new Color(1, 1, 1, .4f) : Color.white;
+                checks[i].gameObject.SetActive(placed);
+            }
+        }
+
+        private void ShowNeighbors(CityPuzzle puzzle, int plot, char building, int swapFrom)
+        {
+            int row = CityPuzzle.Buildings.IndexOf(building);
+            for (int i = 0; i < ruleRows.Length; i++)
+                if (ruleRows[i] != null) ruleRows[i].gameObject.SetActive(i == row);
+            bool hasError = !string.IsNullOrEmpty(hint.text);
+            hint.gameObject.SetActive(hasError);
+            if (hasError) Place(hint.rectTransform, .03f, .14f, row < 0 ? .94f : .29f, .76f);
+            if (row < 0) return;
+
+            Place(ruleRows[row], hasError ? .34f : .06f, .14f, hasError ? .63f : .88f, .72f);
+            var (types, _) = CityPuzzle.NeighborRule(building, available);
+            for (int i = 0; i < types.Length; i++)
+            {
+                bool present = plot >= 0 && puzzle.MatchesIcon(plot, types, i, swapFrom);
+                ruleIcons[row][i].color = present ? Mint : new Color32(237, 228, 205, 255);
+            }
         }
 
         public Rect Layout(float aspect, Rect safePixels)
@@ -100,50 +163,90 @@ namespace HexPuzzle
             Place(safe, bounds.x, bounds.y, bounds.width, bounds.height);
             float ratio = aspect * bounds.width / bounds.height;
             menu.Layout(bounds, ratio);
-            if (ratio >= 1.55f)
+            if (ratio >= 1.2f)
             {
-                // Leave the full screen height for the island between the controls.
-                float side = Mathf.Min(.27f, .6f / ratio);
-                Place(header, .02f, .97f - side * ratio * .18f, side, side * ratio * .18f);
-                Place(tray, .98f - side, .04f, side, side * ratio * .28f);
-                Place(bubble, .02f, .04f, side, .14f);
-                return new Rect(bounds.x + (side + .025f) * bounds.width, bounds.y + .025f * bounds.height,
-                    (.95f - side * 2) * bounds.width, .95f * bounds.height);
+                // Keep the controls in the corners instead of reserving two full sidebars.
+                float width = .43f / ratio;
+                bool wide = ratio >= 1.65f;
+                float right = .985f - width;
+                Place(header, wide ? .015f : right, .90f, width, .08f);
+                Place(tray, right, .065f, width, .125f);
+                Place(bubble, right, .205f, width, .115f);
+                float margin = width + .025f;
+                float left = wide ? margin : 0;
+                return new Rect(bounds.x + left * bounds.width, bounds.y,
+                    (1 - left - margin) * bounds.width, bounds.height);
             }
-            float headerHeight = Mathf.Min(.125f, ratio * .15f);
-            float width = Mathf.Min(.92f, .96f / ratio);
-            float top = .97f - headerHeight;
-            Place(header, (1 - width) / 2, top, width, headerHeight);
-
-            float trayHeight = Mathf.Min(.17f, ratio * .24f);
-            float trayWidth = Mathf.Min(.92f, 3.8f * trayHeight / ratio);
-            Place(tray, (1 - trayWidth) / 2, .03f, trayWidth, trayHeight);
-            float infoHeight = Mathf.Min(.073f, .1f * ratio);
-            Place(bubble, (1 - width) / 2, trayHeight + .05f, width, infoHeight);
-            float bottom = trayHeight + infoHeight + .06f;
-            return new Rect(bounds.x + .025f * bounds.width, bounds.y + bottom * bounds.height,
-                .95f * bounds.width, (top - bottom) * bounds.height);
+            float headerHeight = Mathf.Min(.08f, ratio * .108f);
+            float top = .985f - headerHeight;
+            Place(header, .16f, top, .68f, headerHeight);
+            float bottom;
+            if (ratio >= .85f)
+            {
+                Place(bubble, .02f, .055f, .45f, .115f);
+                Place(tray, .49f, .055f, .49f, .115f);
+                bottom = .18f;
+            }
+            else
+            {
+                Place(tray, .14f, .05f, .72f, .19f * ratio);
+                Place(bubble, .14f, .06f + .19f * ratio, .72f, .13f * ratio);
+                bottom = .07f + .32f * ratio;
+            }
+            return new Rect(bounds.x, bounds.y + bottom * bounds.height,
+                bounds.width, (top - bottom - .01f) * bounds.height);
         }
 
-        public void Refresh(CityGame game, District area, char choice, string message = null, bool mistake = false)
+        public void Refresh(CityGame game, int plot, char choice, string message = null, bool mistake = false,
+            int swapFrom = -1)
         {
             var puzzle = game.Puzzle;
             for (int i = 0; i < hearts.Length; i++)
                 hearts[i].color = i < game.Lives ? Coral : new Color32(219, 205, 196, 255);
-            progress.text = $"{puzzle.Filled} / {puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
-            for (int i = 0; i < choices.Length; i++)
-                choices[i].color = CityPuzzle.Buildings[i] == choice ? Mint : tints[i];
+            UpdateTray(puzzle, plot, choice);
+            if (mistake) SetFeedback(ShakeDuration);
+            else if (shakeRemaining > 0) SetFeedback(0);
+            char building = plot >= 0 && choice == CityPuzzle.Empty ? puzzle.At(plot) : choice;
+            if (message != null)
+            {
+                building = CityPuzzle.Empty;
+                foreach (char type in available)
+                    if (message == CityPuzzle.Requirement(type))
+                    {
+                        building = type;
+                        message = "No room for neighbors.";
+                        break;
+                    }
+            }
+            bool showDetails = !game.Finished && (building != CityPuzzle.Empty || message != null);
+            bubble.gameObject.SetActive(showDetails);
+            if (showDetails)
+            {
+                hint.text = mistake ? $"−1 ♥   {message}" : message;
+                ShowNeighbors(puzzle, plot, building, swapFrom);
+            }
+            if (game.Lost) menu.Open(game, message);
+        }
 
-            bubble.gameObject.SetActive(!game.Finished && (mistake || area != null));
-            hint.color = mistake ? new Color32(177, 52, 72, 255) : Ink;
-            hint.text = mistake ? message : area != null ? goals[area] : "";
-            if (game.Finished) menu.Open(game, message);
+        public void UpdateFeedback()
+        {
+            if (shakeRemaining > 0) SetFeedback(Mathf.Max(0, shakeRemaining - Time.unscaledDeltaTime));
+        }
+
+        private void SetFeedback(float remaining)
+        {
+            shakeRemaining = remaining;
+            float strength = remaining / ShakeDuration;
+            safe.anchoredPosition = Vector2.right * (Mathf.Sin(strength * Mathf.PI * 8) * 9 * strength);
+            titleCard.color = trayCard.color = Color.Lerp(Paper, Coral, strength);
+            hintCard.color = Color.Lerp(Paper, new Color32(193, 38, 59, 255), strength);
+            hint.color = strength > .58f ? Color.white : Ink;
         }
 
         public void RestorePreviews(CityModels models)
         {
-            if (!previews.IsCreated()) BuildingPreviews.Render(models, previews);
+            if (!previews.IsCreated()) BuildingPreviews.Render(models.Kit, previews);
         }
 
         public bool IsTray(GameObject hit) => hit != null && hit.transform.IsChildOf(tray);
@@ -156,8 +259,10 @@ namespace HexPuzzle
             ghost.enabled = true;
         }
 
-        public void MovePreview(Vector2 point)
+        public void MovePreview(Vector2 point, bool visible)
         {
+            ghost.enabled = visible;
+            if (!visible) return;
             ghost.rectTransform.position = point + Vector2.up * (32 * ghost.canvas.scaleFactor);
         }
 

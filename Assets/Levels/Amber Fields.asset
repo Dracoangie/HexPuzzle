@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8123679199248c5b8a2df05b84f39cd, type: 3}
+  m_Name: Amber Fields
+  m_EditorClassIdentifier:
+  title: Amber Fields
+  riverside: 0
+  map:
+  - 112
+  - 1322
+  - 13344
+  - 5344
+  - 555
+  clues:
+  - ..H
+  - ....
+  - .O...
+  - ....
+  - .P.
+  districts:
+  - name: Amber Ridge
+    color: {r: 0.922, g: 0.729, b: 0.396, a: 1}
+    needs: HPSO
+  - name: Willow Park
+    color: {r: 0.580, g: 0.784, b: 0.475, a: 1}
+    needs: HPO
+  - name: Crossroads
+    color: {r: 0.745, g: 0.855, b: 0.408, a: 1}
+    needs: HPSO
+  - name: East Fields
+    color: {r: 0.494, g: 0.792, b: 0.682, a: 1}
+    needs: HPSO
+  - name: South Pier
+    color: {r: 0.902, g: 0.631, b: 0.518, a: 1}
+    needs: HPSO

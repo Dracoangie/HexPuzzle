@@ -6,7 +6,7 @@ namespace HexPuzzle
     public class IslandKit : ScriptableObject
     {
         public PlotView plot;
-        public GameObject house, grove, market, windmill;
+        public GameObject house, grove, market, windmill, farm, church;
         public GameObject castle;
         public Harbor harbor;
         public Mesh wall;
@@ -18,6 +18,8 @@ namespace HexPuzzle
             'P' => grove,
             'S' => market,
             'O' => windmill,
+            'F' => farm,
+            'C' => church,
             _ => throw new System.ArgumentOutOfRangeException(nameof(type))
         };
     }

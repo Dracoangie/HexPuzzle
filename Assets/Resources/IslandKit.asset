@@ -17,6 +17,8 @@ MonoBehaviour:
   grove: {fileID: 2377969149407735314, guid: 154d84d779386fa429a33b39d145f7fa, type: 3}
   market: {fileID: 8551174045003393075, guid: 7b0956a95a576a84cb3dcff704c824ae, type: 3}
   windmill: {fileID: 3679863869718660401, guid: fa38ba88b7501b34f928a8c054a3dba0, type: 3}
+  farm: {fileID: 4928064802034790965, guid: d7ca55ef5c361b246a0475f79abae148, type: 3}
+  church: {fileID: 2574136662638789328, guid: 220aa2f594af9244b933914c0ba7777f, type: 3}
   castle: {fileID: 3067972437336760442, guid: 8f39793822cda4b4793ebf09ff7e2324, type: 3}
   harbor: {fileID: 7513200584036671201, guid: 5d8789afa3bc3d044bb1f56dbfb07ad6, type: 3}
   wall: {fileID: -4423419886561025764, guid: 93952f829daee24438d0aade0e58d333, type: 3}

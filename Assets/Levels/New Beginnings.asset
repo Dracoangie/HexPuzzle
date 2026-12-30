@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   title: New Beginnings
   riverside: 1
+  roads: 0
   map:
   - 112
   - 1122
@@ -24,21 +25,21 @@ MonoBehaviour:
   - P.O
   - ....
   - .....
-  - H.S.
-  - ...
+  - H...
+  - S..
   districts:
   - name: Sunny Homes
     color: {r: 0.87, g: 0.84, b: 0.42, a: 1}
-    needs: HHPS
+    needs: HPSO
   - name: Riverside
     color: {r: 0.54, g: 0.77, b: 0.52, a: 1}
     needs: HPO
   - name: Green Valley
     color: {r: 0.63, g: 0.79, b: 0.32, a: 1}
-    needs: HPPO
+    needs: HPSO
   - name: Downtown
     color: {r: 0.77, g: 0.84, b: 0.44, a: 1}
     needs: HPSO
   - name: Business District
     color: {r: 0.89, g: 0.76, b: 0.43, a: 1}
-    needs: HSOO
+    needs: HPSO

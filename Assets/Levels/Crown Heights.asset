@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8123679199248c5b8a2df05b84f39cd, type: 3}
+  m_Name: Crown Heights
+  m_EditorClassIdentifier:
+  title: Crown Heights
+  riverside: 0
+  map:
+  - 1122
+  - 11322
+  - 443355
+  - 4463557
+  - 866677
+  - 889A7
+  - 99AA
+  clues:
+  - .P..
+  - ....O
+  - .H....
+  - ....H..
+  - .S....
+  - O.S..
+  - ..P.
+  districts:
+  - name: West Gate
+    color: {r: 0.929, g: 0.788, b: 0.443, a: 1}
+    needs: HPSO
+  - name: East Gate
+    color: {r: 0.565, g: 0.784, b: 0.494, a: 1}
+    needs: HPSO
+  - name: Royal Mile
+    color: {r: 0.800, g: 0.859, b: 0.439, a: 1}
+    needs: HPSO
+  - name: Orchards
+    color: {r: 0.514, g: 0.788, b: 0.667, a: 1}
+    needs: HPSO
+  - name: Sunrise
+    color: {r: 0.898, g: 0.627, b: 0.471, a: 1}
+    needs: HPSO
+  - name: Old Town
+    color: {r: 0.925, g: 0.808, b: 0.439, a: 1}
+    needs: HPSO
+  - name: East Bay
+    color: {r: 0.694, g: 0.835, b: 0.376, a: 1}
+    needs: HPSO
+  - name: Pine Hill
+    color: {r: 0.737, g: 0.851, b: 0.412, a: 1}
+    needs: HPO
+  - name: Harbor
+    color: {r: 0.925, g: 0.600, b: 0.482, a: 1}
+    needs: HSO
+  - name: South Bank
+    color: {r: 0.490, g: 0.792, b: 0.682, a: 1}
+    needs: HPS

@@ -7,6 +7,7 @@ namespace HexPuzzle
     public class CityModels
     {
         public readonly IslandKit Kit = Resources.Load<IslandKit>("IslandKit");
+        public readonly Material Details = new(Resources.Load<Shader>("Details"));
         private readonly MaterialPropertyBlock properties = new();
         private readonly Material tile, landscape;
         private readonly List<Mesh> islandMeshes = new();
@@ -34,12 +35,35 @@ namespace HexPuzzle
             renderer.SetPropertyBlock(properties);
         }
 
-        public void AddMesh(Transform parent, Mesh mesh, params Material[] materials)
+        public void AddMeadow(Transform parent, Meadow meadow)
+        {
+            AddMesh(parent, meadow.Build(), landscape);
+            if (meadow.HasBridge)
+                AddMesh(parent, Meadow.BuildBridge(), landscape, Kit.outline);
+        }
+
+        // Weld normals across hard edges for the outline without changing the lighting.
+        public static void SetOutlineNormals(Mesh mesh)
+        {
+            var vertices = mesh.vertices;
+            var normals = mesh.normals;
+            var sums = new Dictionary<Vector3, Vector3>();
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                sums.TryGetValue(vertices[i], out var sum);
+                sums[vertices[i]] = sum + normals[i];
+            }
+            for (int i = 0; i < vertices.Length; i++)
+                normals[i] = sums[vertices[i]].normalized;
+            mesh.SetUVs(2, normals);
+        }
+
+        private void AddMesh(Transform parent, Mesh mesh, params Material[] materials)
         {
             var item = new GameObject(mesh.name, typeof(MeshFilter), typeof(MeshRenderer));
             item.transform.SetParent(parent, false);
             item.GetComponent<MeshFilter>().sharedMesh = mesh;
-            item.GetComponent<MeshRenderer>().sharedMaterials = materials.Length == 0 ? new[] { landscape } : materials;
+            item.GetComponent<MeshRenderer>().sharedMaterials = materials;
             mesh.UploadMeshData(true);
             islandMeshes.Add(mesh);
         }
@@ -66,6 +90,7 @@ namespace HexPuzzle
 
         public void Dispose()
         {
+            Object.Destroy(Details);
             Object.Destroy(landscape);
             Object.Destroy(tile);
             Object.Destroy(trails);

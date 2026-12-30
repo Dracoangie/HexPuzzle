@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace HexPuzzle
 {
-    // One static mesh for the entire landscape. It never intercepts touches.
+    // The bridge is separate so the outline does not cover the grass or stream.
     public class Meadow
     {
         private readonly List<Vector3> vertices = new();
@@ -11,11 +11,14 @@ namespace HexPuzzle
         private readonly List<Color32> colors = new();
         private readonly System.Random random = new(104);
         public TrailMap Trails { get; private set; }
+        public bool HasBridge => stream.Count > 0;
         private readonly List<Vector3> stream = new();
+        private Meadow() { }
 
-        public Meadow(List<Vector3> centers, CityPuzzle puzzle, bool riverside)
+        public Meadow(List<Vector3> centers, CityPuzzle puzzle, bool riverside, bool roads = false)
         {
             if (riverside && centers.Count == 19) Riverside();
+            if (roads && centers.Count == 19) AddRoads();
             for (int i = 0; i < centers.Count; i++)
             {
                 Scatter(centers[i]);
@@ -54,6 +57,19 @@ namespace HexPuzzle
             indices.Add(i); indices.Add(i + 2); indices.Add(i + 3);
         }
 
+        // Full-size grass faces meet flush, without the bevel or rim of playable plots.
+        public void CastleLawn(Vector3 center)
+        {
+            var grass = Paint(182, 199, 83);
+            var top = center + Vector3.up * .2f;
+            var halfWidth = Vector3.right * (Mathf.Sqrt(3) * .5f);
+            var tip = Vector3.forward;
+            var upper = top + tip * .5f;
+            var lower = top - tip * .5f;
+            Face(grass, top + tip, upper + halfWidth, lower + halfWidth, top - tip);
+            Face(grass, top - tip, lower - halfWidth, upper - halfWidth, top + tip);
+        }
+
         // Grow the shore along the same corner normals as the outer wall.
         // Adjacent segments share their endpoints, even at concave corners.
         public void Shore(Vector3 a, Vector3 b, Vector3 start, Vector3 end)
@@ -62,6 +78,9 @@ namespace HexPuzzle
             var normalB = (end - b).normalized;
             var sand = Paint(225, 194, 136);
             var shallows = Paint(112, 203, 202);
+            // Vertex alpha controls how firmly the shoreline is anchored to the sand.
+            var outerWater = shallows;
+            outerWater.a = 0;
             var foam = Paint(190, 233, 213);
             Vector3 lastBase = default, lastSand = default, lastFoam = default, lastSea = default;
             for (int i = 0; i <= 4; i++)
@@ -79,6 +98,8 @@ namespace HexPuzzle
                     Face(sand, lastBase, lastSand, beach, land);
                     Face(foam, lastSand, lastFoam, wave, beach);
                     Face(shallows, lastFoam, lastSea, water, wave);
+                    colors[colors.Count - 3] = outerWater;
+                    colors[colors.Count - 2] = outerWater;
                 }
                 if (i == 2 && noise > .52f && (p.z > 0 || Mathf.Abs(p.x) > 1.6f))
                 {
@@ -109,7 +130,7 @@ namespace HexPuzzle
             }
         }
 
-        private void Riverside()
+        private void AddRoads()
         {
             Trails = new TrailMap();
             var road = new List<Vector3>();
@@ -121,20 +142,36 @@ namespace HexPuzzle
             Curve(lane, new(-2.62f, -1.65f), new(-1.77f, -2.33f),
                 new(-.8f, -2.1f), new(.13f, -2.02f), new(.87f, -1.56f));
             Trails.Add(lane, .15f);
+            Gravel(road);
+            Gravel(lane);
+        }
 
+        private void Riverside()
+        {
             Curve(stream, new(-3.55f, .93f), new(-2.7f, .49f), new(-1.82f, .87f),
                 new(-.86f, .62f), new(.13f, .85f), new(1.04f, .54f),
                 new(1.9f, .94f), new(2.82f, .78f), new(3.55f, .99f));
             Strip(stream, .41f, .214f, Paint(213, 192, 132));
             Strip(stream, .32f, .22f, Paint(83, 177, 201));
-            Gravel(road);
-            Gravel(lane);
             for (int i = 3; i < stream.Count; i += 5)
             {
                 var point = stream[i] + Vector3.forward * Range(-.065f, .065f);
                 Block(point, Vector3.right * .052f, .012f, .225f, .229f, Paint(184, 232, 224));
             }
+        }
 
+        public static Mesh BuildBridge()
+        {
+            var builder = new Meadow();
+            builder.Bridge();
+            var mesh = builder.Build();
+            mesh.name = "Footbridge";
+            CityModels.SetOutlineNormals(mesh);
+            return mesh;
+        }
+
+        private void Bridge()
+        {
             var bridge = new Vector3(-.86f, 0, .62f);
             for (int i = -3; i <= 3; i++)
                 Block(bridge + Vector3.forward * (.105f * i), Vector3.right * .25f,

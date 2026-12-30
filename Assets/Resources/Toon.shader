@@ -9,6 +9,11 @@ Shader "HexPuzzle/Toon"
         [HideInInspector] _Cull("Cull", Float) = 2
         [HideInInspector] _Trails("Dirt trails", 2D) = "black" {}
         [HideInInspector] _TrailScale("Trail scale", Float) = 0
+        [HideInInspector] _ErrorFlash("Error flash", Float) = 0
+        [HideInInspector] _Preview("Placement preview", Float) = 0
+        [HideInInspector] _Neighbor("Drag neighbor", Float) = 0
+        [HideInInspector] _Life("Building motion", Vector) = (0,0,0,0)
+        [HideInInspector] _Tide("Shallow water motion", Float) = 0
     }
     SubShader
     {
@@ -23,6 +28,7 @@ Shader "HexPuzzle/Toon"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "BuildingMotion.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -33,6 +39,11 @@ Shader "HexPuzzle/Toon"
                 half4 _BaseColor, _Shade;
                 half _Threshold;
                 float _TrailScale;
+                half _ErrorFlash;
+                half _Preview;
+                half _Neighbor;
+                half _Tide;
+                float4 _Life;
             CBUFFER_END
 
             struct Varyings
@@ -41,6 +52,7 @@ Shader "HexPuzzle/Toon"
                 float3 world : TEXCOORD0;
                 half3 normal : TEXCOORD1;
                 float2 uv : TEXCOORD2;
+                half sprouts : TEXCOORD4;
                 #if defined(_LANDSCAPE)
                     half3 pigment : COLOR;
                 #endif
@@ -52,6 +64,18 @@ Shader "HexPuzzle/Toon"
             Varyings Vert(float3 position : POSITION, float3 normal : NORMAL, float2 uv : TEXCOORD0, half4 pigment : COLOR)
             {
                 Varyings output;
+                output.sprouts = AnimateBuilding(position, _Life);
+                float tide = _Tide;
+                #if defined(_LANDSCAPE)
+                    tide = 1 - pigment.a;
+                #endif
+                if (tide > 0)
+                {
+                    float phase = _Time.y * 1.65 + dot(position.xz, float2(1.1, .8));
+                    float wave = tide * sin(phase);
+                    position.xz += position.xz / max(length(position.xz), .01) * (.065 * wave);
+                    position.y += .025 * wave;
+                }
                 output.world = TransformObjectToWorld(position);
                 output.position = TransformWorldToHClip(output.world);
                 output.normal = TransformObjectToWorldNormal(normal);
@@ -75,6 +99,7 @@ Shader "HexPuzzle/Toon"
                 half3 tint = lerp(_Shade.rgb, saturate(sun.color), lit);
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
                 half3 color = base * _BaseColor.rgb * tint;
+                color = lerp(color, half3(.72,.36,.065) * tint, .68h * input.sprouts);
                 #if defined(_HEX_RIM)
                     // Soft patches of grass continue across neighboring plots.
                     float2 field = input.world.xz * 2.4;
@@ -83,7 +108,8 @@ Shader "HexPuzzle/Toon"
                     // Shade dirt in the ground itself, including across tile bevels.
                     float2 uv = input.world.xz * _TrailScale + .5;
                     half wear = SAMPLE_TEXTURE2D(_Trails, sampler_Trails, uv).r;
-                    half trail = smoothstep(.31h, .58h, wear);
+                    // Feather the verges and let the district color show through the dirt.
+                    half trail = .40h * smoothstep(.09h, .86h, wear);
                     half3 dirt = lerp(half3(.48,.26,.092), half3(.76,.49,.21), smoothstep(.43h,.68h,wear));
                     dirt *= 1 - .095h * smoothstep(.78h, .98h, wear);
                     color = lerp(color, dirt * tint * (1 + .095h * variation), trail);
@@ -94,6 +120,9 @@ Shader "HexPuzzle/Toon"
                 #elif defined(_LANDSCAPE)
                     color *= input.pigment;
                 #endif
+                color = lerp(color, half3(.39, 1, .8) * tint, .46h * _Preview);
+                color = lerp(color, half3(.13, .63, .96) * tint, .32h * _Neighbor);
+                color = lerp(color, half3(1, .035, .055) * tint, _ErrorFlash);
                 return half4(color, 1);
             }
             ENDHLSL
