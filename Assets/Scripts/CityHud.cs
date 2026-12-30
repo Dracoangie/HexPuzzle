@@ -12,7 +12,7 @@ namespace HexPuzzle
         private readonly GameObject root;
         private readonly RenderTexture previews;
         private readonly RectTransform safe, header, tray, bubble;
-        private readonly Text progress, hint;
+        private readonly Text hint;
         private readonly Text[] hearts = new Text[CityGame.StartingLives];
         private static readonly Color Coral = new Color32(229, 77, 97, 255);
         private readonly CityMenu menu;
@@ -46,8 +46,7 @@ namespace HexPuzzle
             var title = titleCard.transform;
             Label(title, board.LevelNumber.ToString(), Ink, .06f, .29f, .22f, .63f, 25, TextAnchor.MiddleLeft);
             for (int i = 0; i < hearts.Length; i++)
-                hearts[i] = Label(title, "♥", Coral, .5f + (i - hearts.Length * .5f) * .09f, .29f, .09f, .63f, 28);
-            progress = Label(title, "", Ink, .77f, .29f, .18f, .63f, 17, TextAnchor.MiddleRight);
+                hearts[i] = Label(title, "♥", Coral, .94f - (hearts.Length - i) * .1f, .29f, .1f, .63f, 28);
             var track = Card(title, new Color32(226, 218, 196, 255), .06f, .17f, .88f, .095f, 5, 0);
             progressFill = Card(track.transform, Mint, 0, 0, 1, 1, 5, 0);
             var pause = Card(header, Honey, .835f, 0, .165f, 1, 24);
@@ -204,7 +203,6 @@ namespace HexPuzzle
             var puzzle = game.Puzzle;
             for (int i = 0; i < hearts.Length; i++)
                 hearts[i].color = i < game.Lives ? Coral : new Color32(219, 205, 196, 255);
-            progress.text = $"{puzzle.Filled}/{puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
             UpdateTray(puzzle, plot, choice);
             if (mistake) SetFeedback(ShakeDuration);
