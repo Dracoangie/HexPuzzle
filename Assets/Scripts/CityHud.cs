@@ -120,17 +120,15 @@ namespace HexPuzzle
             markers[index].anchorMin = markers[index].anchorMax = position;
         }
 
-        private string ShowDistrict(CityPuzzle puzzle, int plot, char choice)
+        private void UpdateTray(CityPuzzle puzzle, int plot, char choice)
         {
             var district = plot >= 0 ? puzzle.DistrictAt(plot) : null;
-            int built = 0;
             for (int i = 0; i < choices.Length; i++)
             {
                 if (choices[i] == null) continue;
                 char type = CityPuzzle.Buildings[i];
                 bool placed = district != null && puzzle.Count(district, type) > 0;
                 bool pressed = district != null && !placed && !puzzle.CanPlace(plot, type);
-                if (placed) built++;
                 var slot = choices[i];
                 if (district == null) slot.color = choice == type ? Honey : Neutral;
                 else slot.color = placed ? Built : pressed ? Unavailable : Mint;
@@ -139,11 +137,6 @@ namespace HexPuzzle
                 icons[i].color = pressed ? new Color(1, 1, 1, .4f) : Color.white;
                 checks[i].gameObject.SetActive(placed);
             }
-
-            if (district == null) return choice == CityPuzzle.Empty ? "Tap a plot to see where you can build." : "Neighbors";
-
-            bool showRule = choice != CityPuzzle.Empty || puzzle.At(plot) != CityPuzzle.Empty;
-            return showRule ? district.name : $"{district.name}   ·   {built}/{district.needs.Length}";
         }
 
         private void ShowNeighbors(CityPuzzle puzzle, int plot, char building, int swapFrom)
@@ -151,19 +144,18 @@ namespace HexPuzzle
             int row = CityPuzzle.Buildings.IndexOf(building);
             for (int i = 0; i < ruleRows.Length; i++)
                 if (ruleRows[i] != null) ruleRows[i].gameObject.SetActive(i == row);
-            Place(hint.rectTransform, .03f, .14f, row < 0 ? .94f : .29f, .76f);
+            bool hasError = !string.IsNullOrEmpty(hint.text);
+            hint.gameObject.SetActive(hasError);
+            if (hasError) Place(hint.rectTransform, .03f, .14f, row < 0 ? .94f : .29f, .76f);
             if (row < 0) return;
 
-            var (types, required) = CityPuzzle.NeighborRule(building, available);
-            int matched = 0;
+            Place(ruleRows[row], hasError ? .34f : .06f, .14f, hasError ? .63f : .88f, .72f);
+            var (types, _) = CityPuzzle.NeighborRule(building, available);
             for (int i = 0; i < types.Length; i++)
             {
                 bool present = plot >= 0 && puzzle.MatchesIcon(plot, types, i, swapFrom);
-                if (present) matched++;
                 ruleIcons[row][i].color = present ? Mint : new Color32(237, 228, 205, 255);
             }
-
-            if (plot >= 0) hint.text += $"\n{Math.Min(matched, required)}/{required} nearby";
         }
 
         public Rect Layout(float aspect, Rect safePixels)
@@ -214,8 +206,7 @@ namespace HexPuzzle
                 hearts[i].color = i < game.Lives ? Coral : new Color32(219, 205, 196, 255);
             progress.text = $"{puzzle.Filled}/{puzzle.Cells.Length}";
             progressFill.rectTransform.anchorMax = new Vector2((float)puzzle.Filled / puzzle.Cells.Length, 1);
-            string details = ShowDistrict(puzzle, plot, choice);
-            bubble.gameObject.SetActive(!game.Finished);
+            UpdateTray(puzzle, plot, choice);
             if (mistake) SetFeedback(ShakeDuration);
             else if (shakeRemaining > 0) SetFeedback(0);
             char building = plot >= 0 && choice == CityPuzzle.Empty ? puzzle.At(plot) : choice;
@@ -230,10 +221,13 @@ namespace HexPuzzle
                         break;
                     }
             }
-            hint.text = mistake ? $"−1 ♥   {message}" : message ?? details;
-            if (plot >= 0 && building == CityPuzzle.Empty && message == null)
-                hint.text += "\nNo repeats within a district";
-            ShowNeighbors(puzzle, plot, building, swapFrom);
+            bool showDetails = !game.Finished && (building != CityPuzzle.Empty || message != null);
+            bubble.gameObject.SetActive(showDetails);
+            if (showDetails)
+            {
+                hint.text = mistake ? $"−1 ♥   {message}" : message;
+                ShowNeighbors(puzzle, plot, building, swapFrom);
+            }
             if (game.Lost) menu.Open(game, message);
         }
 
