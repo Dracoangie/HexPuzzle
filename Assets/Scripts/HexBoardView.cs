@@ -40,6 +40,7 @@ namespace HexPuzzle
 
         private static CityLevel[] pendingLevels;
         private static int pendingIndex;
+        public int LevelNumber { get; private set; } = 1;
         public System.Action NextLevel { get; private set; }
 
         public static void LoadLevel(CityLevel[] levels, int index)
@@ -56,7 +57,8 @@ namespace HexPuzzle
             {
                 var levels = pendingLevels;
                 level = levels[pendingIndex];
-                int next = pendingIndex + 1;
+                LevelNumber = pendingIndex + 1;
+                int next = LevelNumber;
                 if (next < levels.Length) NextLevel = () => LoadLevel(levels, next);
                 pendingLevels = null;
             }

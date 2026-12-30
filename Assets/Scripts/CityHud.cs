@@ -44,9 +44,9 @@ namespace HexPuzzle
             header = Box(safe, "Header", 0, 0, 1, 1);
             titleCard = Card(header, Paper, 0, 0, .8f, 1, 24);
             var title = titleCard.transform;
-            Label(title, level.title, Ink, .055f, .29f, .48f, .63f, 23, TextAnchor.MiddleLeft);
+            Label(title, board.LevelNumber.ToString(), Ink, .06f, .29f, .22f, .63f, 25, TextAnchor.MiddleLeft);
             for (int i = 0; i < hearts.Length; i++)
-                hearts[i] = Label(title, "♥", Coral, .54f + .076f * i, .29f, .076f, .63f, 28);
+                hearts[i] = Label(title, "♥", Coral, .5f + (i - hearts.Length * .5f) * .09f, .29f, .09f, .63f, 28);
             progress = Label(title, "", Ink, .77f, .29f, .18f, .63f, 17, TextAnchor.MiddleRight);
             var track = Card(title, new Color32(226, 218, 196, 255), .06f, .17f, .88f, .095f, 5, 0);
             progressFill = Card(track.transform, Mint, 0, 0, 1, 1, 5, 0);
