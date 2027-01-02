@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 using static HexPuzzle.HudWidgets;
 
 namespace HexPuzzle
@@ -7,102 +6,61 @@ namespace HexPuzzle
     [RequireComponent(typeof(Camera))]
     public class MainMenu : MonoBehaviour
     {
-        [SerializeField] private GameObject village = null;
         [SerializeField] private CityLevel[] levels;
+        [SerializeField] private IslandKit kit;
+        [SerializeField] private LevelButton levelButton;
+        [Header("Scene objects")]
+        [SerializeField] private Lagoon lagoon;
+        [SerializeField] private RectTransform safe, logo, actions, guide, selector;
+        [SerializeField] private GameObject help;
+        [Tooltip("One per building, in the order of CityPuzzle.Buildings")]
+        [SerializeField] private BuildingRule[] rules;
         private Camera view;
         private RenderTexture previews;
-        private Lagoon lagoon;
-        private RectTransform safe, logo, actions, help, guide, selector;
         private float aspect;
         private Rect safeArea;
 
         private void Start()
         {
             view = GetComponent<Camera>();
-            lagoon = gameObject.AddComponent<Lagoon>();
-            Instantiate(village);
-
-            var canvas = CreateCanvas("Main menu");
-            safe = Box(canvas.transform, "Safe area", 0, 0, 1, 1);
-            logo = Box(safe, "Title", 0, 0, 1, 1);
-            Title("HEX", Honey, .14f, .45f, .72f, .55f);
-            Title("PUZZLE", Paper, 0, 0, 1, .52f);
-            actions = Box(safe, "Actions", 0, 0, 1, 1);
-            MenuButton(actions, "Play", Honey, () => selector.parent.gameObject.SetActive(true),
-                .05f, .54f, .9f, .44f, 34);
-            MenuButton(actions, "How to play", Paper, ShowHelp,
-                .15f, .05f, .7f, .35f, 21);
-
-            CreateLevelMenu(canvas.transform);
-            help = Panel(canvas.transform, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1).rectTransform;
-            guide = Card(help, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
-            Label(guide, "How to play", Ink, .05f, .86f, .9f, .11f, 30);
-            Label(guide, "Tap a plot. Drag a green icon to build. Blue means built in this district. Gray means unavailable here.", Ink, .07f, .72f, .86f, .14f, 17);
-            Label(guide, "Drag to swap within a district. Round bases are fixed. No repeats in a district or on adjacent plots.", Ink, .07f, .59f, .86f, .13f, 17);
-            Label(guide, "Tap a building to see its neighbors. Green means present. A red flash costs one heart.", Ink, .07f, .17f, .86f, .095f, 15);
-            MenuButton(guide, "Got it", Mint, () => help.gameObject.SetActive(false), .19f, .035f, .62f, .13f);
-            help.gameObject.SetActive(false);
+            AddLevelButtons();
             Layout();
         }
 
-        private void CreateLevelMenu(Transform root)
+        // The list of levels decides how many buttons there are.
+        private void AddLevelButtons()
         {
-            var overlay = Panel(root, new Color(.13f, .09f, .22f, .55f), 0, 0, 1, 1);
-            overlay.name = "Level menu";
-            selector = Card(overlay.transform, Paper, 0, 0, 1, 1, 32, 8).rectTransform;
-            Label(selector, "Choose a level", Ink, .05f, .81f, .9f, .15f, 30);
             const int columns = 3;
             float step = .6f / Mathf.CeilToInt((float)levels.Length / columns);
             for (int i = 0; i < levels.Length; i++)
             {
-                var level = levels[i];
                 int row = i / columns;
                 int count = Mathf.Min(columns, levels.Length - row * columns);
                 float x = .5f - count * .15f + (i % columns) * .3f;
-                var button = Card(selector, Mint, x + .015f, .8f - (row + 1) * step, .27f, step * .87f, 20, 5);
-                button.name = $"Level {i + 1}";
+                var button = Instantiate(levelButton, selector, false);
+                Place((RectTransform)button.transform, x + .015f, .8f - (row + 1) * step, .27f, step * .87f);
                 int index = i;
-                Clickable(button, () => HexBoardView.LoadLevel(levels, index));
-                Label(button.transform, (i + 1).ToString(), Ink, .05f, .43f, .9f, .51f, 34);
-                int stars = LevelProgress.Stars(level);
-                var score = Card(button.transform, Ink, .1f, .1f, .8f, .32f, 10, 0);
-                for (int star = 0; star < CityGame.StartingLives; star++)
-                    Label(score.transform, "★", star < stars ? Honey : new Color32(115, 107, 124, 255),
-                        .05f + star * .3f, .05f, .3f, .9f, 18);
+                button.Setup(i + 1, LevelProgress.Stars(levels[i]), () => HexBoardView.LoadLevel(levels, index));
             }
-            MenuButton(selector, "Back", Honey, () => overlay.gameObject.SetActive(false), .26f, .045f, .48f, .115f);
-            overlay.gameObject.SetActive(false);
         }
 
-        private void ShowHelp()
+        // Called by the "How to play" button in the scene.
+        public void ShowHelp()
         {
             if (previews == null)
             {
-                previews = BuildingPreviews.CreateStrip(Resources.Load<IslandKit>("IslandKit"));
-                for (int i = 0; i < CityPuzzle.Buildings.Length; i++)
-                    BuildingRule(Box(guide, "Rule", .08f, .532f - i * .052f, .84f, .048f),
-                        previews, CityPuzzle.Buildings[i]);
+                previews = BuildingPreviews.CreateStrip(kit);
+                for (int i = 0; i < rules.Length; i++)
+                    rules[i].Setup(CityPuzzle.Buildings[i], previews);
             }
             else if (!previews.IsCreated())
-                BuildingPreviews.Render(Resources.Load<IslandKit>("IslandKit"), previews);
-            help.gameObject.SetActive(true);
+                BuildingPreviews.Render(kit, previews);
+            help.SetActive(true);
         }
 
         private void OnDestroy()
         {
             if (previews != null) Destroy(previews);
-        }
-
-        private void Title(string text, Color color, float x, float y, float w, float h)
-        {
-            var word = Label(logo, text, color, x, y, w, h, 108);
-            word.horizontalOverflow = HorizontalWrapMode.Wrap;
-            var outline = word.gameObject.AddComponent<Outline>();
-            outline.effectColor = Ink;
-            outline.effectDistance = new Vector2(3, -3);
-            var shadow = word.gameObject.AddComponent<Shadow>();
-            shadow.effectDistance = new Vector2(0, -5);
-            shadow.effectColor = Ink;
         }
 
         private void Layout()

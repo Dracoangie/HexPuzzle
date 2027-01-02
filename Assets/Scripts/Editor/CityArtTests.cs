@@ -7,6 +7,9 @@ namespace HexPuzzle.Tests
 {
     public class CityArtTests
     {
+        private static GameObject Prefab(string name) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/{name}.prefab");
+
         [Test]
         public void IslandKitProvidesPlayablePlotsAndBuildings()
         {
@@ -25,14 +28,14 @@ namespace HexPuzzle.Tests
                 Assert.IsNotNull(prefab.GetComponentInChildren<MeshRenderer>(), prefab.name);
             }
             Assert.IsNotNull(kit.windmill.GetComponentInChildren<Windmill>());
-            Assert.IsEmpty(kit.castle.GetComponentsInChildren<Collider>());
-            Assert.IsEmpty(kit.harbor.GetComponentsInChildren<Collider>());
+            Assert.IsEmpty(Prefab("Castle").GetComponentsInChildren<Collider>());
+            Assert.IsEmpty(Prefab("Harbor").GetComponentsInChildren<Collider>());
         }
 
         [Test]
         public void MastAndSailsMoveWithTheBoat()
         {
-            var harbor = Resources.Load<IslandKit>("IslandKit").harbor.transform;
+            var harbor = Prefab("Harbor").transform;
             var boat = harbor.Find("Sailing boat");
             Assert.IsNotNull(boat.Find("Mast"));
             Assert.IsNotNull(boat.Find("Sails"));
@@ -43,7 +46,7 @@ namespace HexPuzzle.Tests
         public void HarborAndFootbridgeHaveOutlineDirections()
         {
             var kit = Resources.Load<IslandKit>("IslandKit");
-            foreach (var renderer in kit.harbor.GetComponentsInChildren<MeshRenderer>())
+            foreach (var renderer in Prefab("Harbor").GetComponentsInChildren<MeshRenderer>())
             {
                 if (renderer.name == "Waterline") continue;
                 CollectionAssert.Contains(renderer.sharedMaterials, kit.outline, renderer.name);

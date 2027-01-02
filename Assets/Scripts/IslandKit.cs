@@ -7,8 +7,6 @@ namespace HexPuzzle
     {
         public PlotView plot;
         public GameObject house, grove, market, windmill, farm, church;
-        public GameObject castle;
-        public Harbor harbor;
         public Mesh wall;
         public Material scenery, outline;
 

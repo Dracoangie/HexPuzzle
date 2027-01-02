@@ -115,12 +115,26 @@ Open a prefab in `Assets/Prefabs` to edit it in Prefab Mode.
   speed are on the Windmill component.
 - **HexPlot** holds the tile mesh, collider, input, fixed base and two placement
   anchors. Move **Building anchor** for player buildings or **Clue anchor** for clues.
-- **Castle** and **Harbor** contain the scenery. The gate adjusts to the wall length.
-- **MenuIsland** is the separate village shown on the main menu. The Main Camera
-  in MainMenu references it through the **Village** field.
+- **Castle** and **Harbor** contain the scenery. SampleScene holds one of each under
+  **Hex Board > Castle grounds**. The game moves them to fit the board and adjusts the gate.
+- **MenuIsland** is the separate village shown on the main menu. MainMenu holds one.
+- **TraySlot**, **BuildingRule**, **PendingMarker** and **LevelButton** are the repeated
+  parts of the interface. Changes apply everywhere they appear.
 
 To replace a board prefab, assign it in `Assets/Resources/IslandKit.asset`.
 Keep decorative prefabs free of colliders so they cannot intercept plot touches.
+
+## Edit the interface
+
+The controls and menus are in the scenes, under **City HUD** in SampleScene and
+**Main menu** in MainMenu. Edit their text, colors and inner layout in the Inspector.
+Menus that start hidden are inactive in the Hierarchy. Scripts set the position of the
+main panels for each screen shape, so change those in `CityHud.Layout`, `CityMenu.Layout`
+and `MainMenu.Layout`. Building icons appear only in Play mode because the game renders them
+from the building prefabs. Keep the six tray slots and rules in the order of `CityPuzzle.Buildings`.
+
+Only parts that depend on the level are created in code: plots, buildings, terrain,
+walls, level buttons and the yellow **?** markers.
 
 ## Art
 
@@ -145,7 +159,7 @@ outer walls into one mesh when it builds the island.
 - `CastleIsland` follows exposed hex edges to place the walls and harbor.
 - `CityLevel` stores the level. `CityPuzzle` tracks moves and validates the rules.
 - `HexBoardView` handles layout and selection. `PlotView` reuses building instances.
-  `CityModels` manages terrain materials and generated meshes. `CityHud` displays the controls.
+  `CityModels` manages terrain materials and generated meshes. `CityHud` updates the controls in the scene.
 - `Editor/CityLevelEditor` checks solutions using the same rules as the game.
 
 Run the Edit Mode tests under **Window > General > Test Runner**.
