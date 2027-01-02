@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace HexPuzzle
 {
@@ -31,6 +32,13 @@ namespace HexPuzzle
             };
             Render(kit, strip);
             return strip;
+        }
+
+        public static void Show(RawImage icon, Texture strip, char type)
+        {
+            float width = 1f / CityPuzzle.Buildings.Length;
+            icon.texture = strip;
+            icon.uvRect = new Rect(CityPuzzle.Buildings.IndexOf(type) * width, 0, width, 1);
         }
 
         // Share one preview strip. Refill it if the mobile graphics context is lost.

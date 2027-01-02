@@ -3,13 +3,12 @@ using UnityEngine;
 
 namespace HexPuzzle
 {
-    // Continue the grid behind the playable rows. The terrace has no plot inputs.
+    // Continue the grid behind the playable rows and fit the castle and harbor to the board size.
     public static class CastleIsland
     {
-        public static Transform Create(CityModels models, Transform board, List<Vector3> coast, int radius, Meadow meadow)
+        public static void Build(CityModels models, Transform grounds, Transform castle, Harbor harbor,
+            List<Vector3> coast, int radius, Meadow meadow)
         {
-            var terrace = new GameObject("Castle grounds").transform;
-            terrace.SetParent(board, false);
             float back = 1.5f * radius;
             float step = Mathf.Sqrt(3);
             float front = back + 1.5f;
@@ -25,14 +24,13 @@ namespace HexPuzzle
             int width = 4 + radius % 2;
             for (int i = 0; i < width; i++) Lawn(i - (width - 1) * .5f, front);
             for (int i = 0; i < width - 1; i++) Lawn(i - (width - 2) * .5f, front + 1.5f);
-            Enclose(models, terrace, coast, back, meadow);
-            models.AddMeadow(terrace, meadow);
-            var castle = Object.Instantiate(models.Kit.castle, terrace, false);
-            castle.transform.localPosition = Vector3.forward * front;
-            return terrace;
+            Enclose(models, grounds, harbor, coast, back, meadow);
+            models.AddMeadow(grounds, meadow);
+            castle.localPosition = Vector3.forward * front;
         }
 
-        private static void Enclose(CityModels models, Transform grounds, List<Vector3> coast, float back, Meadow meadow)
+        private static void Enclose(CityModels models, Transform grounds, Harbor harbor, List<Vector3> coast,
+            float back, Meadow meadow)
         {
             var walls = new List<Matrix4x4>();
             var corners = new Vector3[6];
@@ -64,7 +62,6 @@ namespace HexPuzzle
                 // The front row starts on either a whole or a half column.
                 if (i == 2 && Mathf.Abs(center.z + back) < .01f && center.x >= 0 && center.x < 1)
                 {
-                    var harbor = Object.Instantiate(models.Kit.harbor, grounds, false);
                     harbor.Place(point, rotation, scale.x);
                     continue;
                 }

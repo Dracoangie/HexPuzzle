@@ -14,14 +14,17 @@ namespace HexPuzzle
         [SerializeField] private Material tileMaterial = null;
         [SerializeField, Range(30, 80)] private float tilt = 42;
 
+        [Header("Scene objects")]
+        [SerializeField] private Lagoon lagoon = null;
+        [SerializeField] private CityHud hud = null;
+        [SerializeField] private Transform board = null, grounds = null, castle = null;
+        [SerializeField] private Harbor harbor = null;
+
         private Camera boardCamera;
-        private Lagoon lagoon;
         private CityGame game;
         private CityPuzzle Puzzle => game.Puzzle;
         private CityModels models;
-        private CityHud hud;
-        private Transform board;
-        private MeshRenderer[] castle;
+        private MeshRenderer[] scenery;
         private VictoryShow victory;
         private bool celebrating;
         private float normalSize;
@@ -63,12 +66,8 @@ namespace HexPuzzle
                 pendingLevels = null;
             }
             boardCamera = GetComponent<Camera>();
-            lagoon = gameObject.AddComponent<Lagoon>();
-            if (!TryGetComponent<PhysicsRaycaster>(out _))
-                gameObject.AddComponent<PhysicsRaycaster>();
             game = LevelProgress.Resume(level);
             models = new CityModels(tileMaterial);
-            board = new GameObject("Hex Board").transform;
             tiles = new PlotView[Puzzle.Cells.Length];
             var centers = new List<Vector3>(tiles.Length);
             for (int i = 0; i < tiles.Length; i++)
@@ -89,10 +88,10 @@ namespace HexPuzzle
 
             var meadow = new Meadow(centers, Puzzle, level.riverside, level.roads);
             if (meadow.Trails != null) models.SetTrails(meadow.Trails);
-            var grounds = CastleIsland.Create(models, board, centers, level.map.Length / 2, meadow);
-            castle = grounds.GetComponentsInChildren<MeshRenderer>();
+            CastleIsland.Build(models, grounds, castle, harbor, centers, level.map.Length / 2, meadow);
+            scenery = grounds.GetComponentsInChildren<MeshRenderer>();
             victory = new VictoryShow(grounds, models, tiles);
-            hud = new CityHud(level, models, this, Restart, tilt, angle =>
+            hud.Setup(level, models.Kit, this, Restart, tilt, angle =>
             {
                 tilt = angle;
                 FitCamera();
@@ -155,7 +154,7 @@ namespace HexPuzzle
                 bottom = Mathf.Min(bottom, center.y - 1.35f);
                 top = Mathf.Max(top, center.y + 1.35f);
             }
-            foreach (var part in castle)
+            foreach (var part in scenery)
             {
                 var bounds = part.bounds;
                 halfWidth = Mathf.Max(halfWidth, Mathf.Abs(bounds.center.x) + bounds.extents.x);
@@ -434,14 +433,14 @@ namespace HexPuzzle
 
         private void OnApplicationFocus(bool focused)
         {
-            if (focused) hud?.RestorePreviews(models);
+            if (focused) hud.RestorePreviews();
             else CancelDrag();
         }
 
         private void OnApplicationPause(bool paused)
         {
             if (paused) CancelDrag();
-            else hud?.RestorePreviews(models);
+            else hud.RestorePreviews();
         }
 
         private void CancelDrag()
@@ -480,9 +479,7 @@ namespace HexPuzzle
         private void OnDestroy()
         {
             victory?.Dispose();
-            hud?.Dispose();
             models?.Dispose();
-            if (board != null) Destroy(board.gameObject);
         }
     }
 }
